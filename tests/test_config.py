@@ -8,6 +8,7 @@ def test_from_env_defaults():
     assert cfg.rss_feeds == []
     assert cfg.poll_interval_seconds == 300
     assert cfg.importance_threshold == 0.7
+    assert cfg.db_path is None
 
 
 def test_from_env_parses_values():
@@ -28,3 +29,7 @@ def test_from_env_parses_values():
 def test_invalid_threshold_rejected():
     with pytest.raises(ValueError):
         Config.from_env({"SIFTLINE_IMPORTANCE_THRESHOLD": "1.5"})
+
+
+def test_db_path_from_env():
+    assert Config.from_env({"SIFTLINE_DB_PATH": "/var/lib/siftline/seen.db"}).db_path == "/var/lib/siftline/seen.db"

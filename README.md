@@ -15,7 +15,8 @@ what actually matters and a Telegram bot that publishes it to a channel.
 
 1. **Collectors** (`siftline.collectors`) – one class per platform implementing
    the `Collector` interface and returning `NewsItem`s. RSS/Atom is implemented.
-2. **Dedupe** – items get a stable `fingerprint`; already-seen items are dropped.
+2. **Dedupe** (`siftline.store`) – items get a stable `fingerprint` from a
+   normalized URL; a `SeenStore` (in-memory or SQLite) drops already-seen items.
 3. **LLM scoring** – each new item is scored for importance; items above
    `SIFTLINE_IMPORTANCE_THRESHOLD` continue.
 4. **Telegram publisher** – a bot posts the important items to a channel.
@@ -31,6 +32,7 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_IMPORTANCE_THRESHOLD` | 0–1 cutoff for publishing | 0.7 |
 | `SIFTLINE_TELEGRAM_BOT_TOKEN` | Telegram bot token | none |
 | `SIFTLINE_TELEGRAM_CHANNEL_ID` | target channel (e.g. `@mychannel`) | none |
+| `SIFTLINE_DB_PATH` | SQLite file for seen items (in-memory if unset) | none |
 | `SIFTLINE_LLM_API_KEY` / `SIFTLINE_LLM_MODEL` | LLM access | none / `default` |
 
 ## Development

@@ -9,7 +9,8 @@ Future work is done in small steps; tick items off as they land.
 - [x] `Collector` interface + RSS/Atom collector
 
 ## Phase 1 – Pipeline core
-- [ ] In-memory + SQLite seen-item store (dedupe)
+- [x] In-memory + SQLite seen-item store (dedupe)
+- [x] URL normalization for fingerprints (tracking params, `www.`, trailing slash)
 - [ ] Pipeline runner: collect → dedupe → score → publish
 - [ ] CLI entrypoint (`siftline run`, `siftline once`)
 - [ ] Structured logging
