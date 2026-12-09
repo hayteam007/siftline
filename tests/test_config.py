@@ -1,0 +1,30 @@
+import pytest
+
+from siftline.config import Config
+
+
+def test_from_env_defaults():
+    cfg = Config.from_env({})
+    assert cfg.rss_feeds == []
+    assert cfg.poll_interval_seconds == 300
+    assert cfg.importance_threshold == 0.7
+
+
+def test_from_env_parses_values():
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_RSS_FEEDS": "https://a.example/feed, https://b.example/rss",
+            "SIFTLINE_POLL_INTERVAL": "60",
+            "SIFTLINE_IMPORTANCE_THRESHOLD": "0.5",
+            "SIFTLINE_TELEGRAM_CHANNEL_ID": "@news",
+        }
+    )
+    assert cfg.rss_feeds == ["https://a.example/feed", "https://b.example/rss"]
+    assert cfg.poll_interval_seconds == 60
+    assert cfg.importance_threshold == 0.5
+    assert cfg.telegram_channel_id == "@news"
+
+
+def test_invalid_threshold_rejected():
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_IMPORTANCE_THRESHOLD": "1.5"})
