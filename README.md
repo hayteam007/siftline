@@ -17,9 +17,25 @@ what actually matters and a Telegram bot that publishes it to a channel.
    the `Collector` interface and returning `NewsItem`s. RSS/Atom is implemented.
 2. **Dedupe** (`siftline.store`) – items get a stable `fingerprint` from a
    normalized URL; a `SeenStore` (in-memory or SQLite) drops already-seen items.
-3. **LLM scoring** – each new item is scored for importance; items above
-   `SIFTLINE_IMPORTANCE_THRESHOLD` continue.
-4. **Telegram publisher** – a bot posts the important items to a channel.
+3. **LLM scoring** (`siftline.scoring`) – a `Scorer` gives each new item a
+   0–1 importance score; items at or above `SIFTLINE_IMPORTANCE_THRESHOLD`
+   continue. For now `PassThroughScorer` lets everything through.
+4. **Telegram publisher** (`siftline.publish`) – a `Publisher` delivers items;
+   `StdoutPublisher` prints them until the Telegram bot lands.
+
+`siftline.pipeline.Pipeline` wires these together. A source that fails to
+fetch or parse is logged and skipped; items that fail to publish are not
+marked seen, so they are retried on the next cycle.
+
+## Usage
+
+```
+SIFTLINE_RSS_FEEDS=https://hnrss.org/frontpage siftline once
+```
+
+`siftline once` runs a single collect → dedupe → score → publish cycle and
+exits (non-zero only if every source failed). Set `SIFTLINE_DB_PATH` to keep
+dedupe state between runs.
 
 ## Configuration
 
