@@ -25,6 +25,7 @@ class Config:
     telegram_channel_id: Optional[str] = None
     llm_api_key: Optional[str] = None
     llm_model: str = "default"
+    db_path: Optional[str] = None
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -37,6 +38,7 @@ class Config:
             telegram_channel_id=env.get("SIFTLINE_TELEGRAM_CHANNEL_ID"),
             llm_api_key=env.get("SIFTLINE_LLM_API_KEY"),
             llm_model=env.get("SIFTLINE_LLM_MODEL", "default"),
+            db_path=env.get("SIFTLINE_DB_PATH") or None,
         )
         cfg.validate()
         return cfg
