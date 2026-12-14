@@ -11,8 +11,10 @@ Future work is done in small steps; tick items off as they land.
 ## Phase 1 – Pipeline core
 - [x] In-memory + SQLite seen-item store (dedupe)
 - [x] URL normalization for fingerprints (tracking params, `www.`, trailing slash)
-- [ ] Pipeline runner: collect → dedupe → score → publish
-- [ ] CLI entrypoint (`siftline run`, `siftline once`)
+- [x] Pipeline runner: collect → dedupe → score → publish (per-source error isolation)
+- [x] `Scorer` / `Publisher` interfaces with pass-through and stdout stand-ins
+- [x] CLI entrypoint: `siftline once`
+- [ ] CLI entrypoint: `siftline run` (poll loop)
 - [ ] Structured logging
 
 ## Phase 2 – More platforms
