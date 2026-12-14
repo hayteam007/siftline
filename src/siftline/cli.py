@@ -1,8 +1,14 @@
-"""Command-line entrypoint: ``siftline once`` runs a single polling cycle."""
+"""Command-line entrypoint.
+
+``siftline once`` runs a single polling cycle; ``siftline run`` keeps polling
+every ``SIFTLINE_POLL_INTERVAL`` seconds until Ctrl-C or SIGTERM.
+"""
 from __future__ import annotations
 
 import argparse
 import logging
+import signal
+import threading
 from typing import Mapping, Optional, Sequence
 
 from .collectors import RssCollector
@@ -10,10 +16,13 @@ from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
 from .publish import StdoutPublisher
+from .runner import PollLoop
 from .scoring import PassThroughScorer
 from .store import open_store
 
 log = logging.getLogger("siftline")
+
+_DAY = 86400
 
 
 def build_pipeline(cfg: Config) -> Pipeline:
@@ -27,11 +36,47 @@ def build_pipeline(cfg: Config) -> Pipeline:
     )
 
 
+def _once(pipeline: Pipeline) -> int:
+    stats = pipeline.run_once()
+    log.info("cycle done", extra=stats.as_fields())
+    # non-zero only when every source failed, so cron/systemd can alert on it
+    return 1 if len(stats.failed_sources) == len(pipeline.collectors) else 0
+
+
+def _run(pipeline: Pipeline, cfg: Config, max_cycles: Optional[int]) -> int:
+    loop = PollLoop(
+        pipeline,
+        interval=cfg.poll_interval_seconds,
+        prune_after=cfg.seen_ttl_days * _DAY if cfg.seen_ttl_days else None,
+    )
+
+    def _handle(signum, _frame):
+        if loop.stopped:  # second signal: don't wait for a slow cycle
+            raise KeyboardInterrupt
+        log.info("received %s, stopping after the current cycle", signal.Signals(signum).name)
+        loop.stop()
+
+    previous = {}
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            previous[sig] = signal.signal(sig, _handle)
+    try:
+        loop.run(max_cycles=max_cycles)
+    except KeyboardInterrupt:  # second Ctrl-C/SIGTERM, or no handler installed
+        log.info("interrupted")
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="siftline")
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("once", help="run one collect/score/publish cycle and exit")
+    run = sub.add_parser("run", help="poll every SIFTLINE_POLL_INTERVAL seconds until stopped")
+    run.add_argument("--cycles", type=int, metavar="N", help="exit after N cycles")
     args = parser.parse_args(argv)
 
     try:
@@ -41,15 +86,16 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
     configure_logging(cfg.log_format, verbose=args.verbose)
     if not cfg.rss_feeds:
         parser.error("no sources configured; set SIFTLINE_RSS_FEEDS")
+    if args.command == "run" and args.cycles is not None and args.cycles < 1:
+        parser.error("--cycles must be at least 1")
 
     pipeline = build_pipeline(cfg)
     try:
-        stats = pipeline.run_once()
+        if args.command == "once":
+            return _once(pipeline)
+        return _run(pipeline, cfg, args.cycles)
     finally:
         pipeline.store.close()
-    log.info("cycle done", extra=stats.as_fields())
-    # non-zero only when every source failed, so cron/systemd can alert on it
-    return 1 if len(stats.failed_sources) == len(pipeline.collectors) else 0
 
 
 if __name__ == "__main__":  # pragma: no cover
