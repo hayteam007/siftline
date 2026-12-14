@@ -7,10 +7,13 @@ from typing import Mapping, Optional, Sequence
 
 from .collectors import RssCollector
 from .config import Config
+from .logs import configure_logging
 from .pipeline import Pipeline
 from .publish import StdoutPublisher
 from .scoring import PassThroughScorer
 from .store import open_store
+
+log = logging.getLogger("siftline")
 
 
 def build_pipeline(cfg: Config) -> Pipeline:
@@ -31,11 +34,11 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
     sub.add_parser("once", help="run one collect/score/publish cycle and exit")
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
-    cfg = Config.from_env(env)
+    try:
+        cfg = Config.from_env(env)
+    except ValueError as exc:
+        parser.error(f"bad configuration: {exc}")
+    configure_logging(cfg.log_format, verbose=args.verbose)
     if not cfg.rss_feeds:
         parser.error("no sources configured; set SIFTLINE_RSS_FEEDS")
 
@@ -44,11 +47,7 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
         stats = pipeline.run_once()
     finally:
         pipeline.store.close()
-    logging.getLogger("siftline").info(
-        "collected=%d new=%d published=%d skipped=%d failed_sources=%d failed_publishes=%d",
-        stats.collected, stats.new, stats.published, stats.skipped,
-        len(stats.failed_sources), stats.failed_publishes,
-    )
+    log.info("cycle done", extra=stats.as_fields())
     # non-zero only when every source failed, so cron/systemd can alert on it
     return 1 if len(stats.failed_sources) == len(pipeline.collectors) else 0
 

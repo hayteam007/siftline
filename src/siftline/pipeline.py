@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from typing import List, Sequence
+from typing import Dict, List, Sequence
 
 from .collectors import Collector
 from .models import NewsItem
@@ -33,6 +33,17 @@ class RunStats:
     failed_sources: List[str] = field(default_factory=list)
     failed_publishes: int = 0
 
+    def as_fields(self) -> Dict[str, int]:
+        """Flat numeric fields for structured log records."""
+        return {
+            "collected": self.collected,
+            "new": self.new,
+            "published": self.published,
+            "skipped": self.skipped,
+            "failed_sources": len(self.failed_sources),
+            "failed_publishes": self.failed_publishes,
+        }
+
 
 class Pipeline:
     def __init__(
@@ -56,10 +67,12 @@ class Pipeline:
             try:
                 got = collector.collect()
             except SOURCE_ERRORS as exc:
-                log.warning("collector %s failed: %s", name, exc)
+                log.warning("collector %s failed: %s", name, exc,
+                            extra={"source": name, "error": type(exc).__name__})
                 stats.failed_sources.append(name)
                 continue
-            log.debug("collector %s returned %d items", name, len(got))
+            log.debug("collector %s returned %d items", name, len(got),
+                      extra={"source": name, "items": len(got)})
             items.extend(got)
         stats.collected = len(items)
         return items
@@ -81,7 +94,8 @@ class Pipeline:
             try:
                 self.publisher.publish(scored)
             except Exception:  # publisher failures are retried next cycle
-                log.exception("publishing %s failed", scored.item.url)
+                log.exception("publishing %s failed", scored.item.url,
+                              extra={"url": scored.item.url})
                 stats.failed_publishes += 1
                 continue
             stats.published += 1
