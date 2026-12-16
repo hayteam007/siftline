@@ -11,7 +11,7 @@ import signal
 import threading
 from typing import Mapping, Optional, Sequence
 
-from .collectors import RssCollector
+from .collectors import Collector, HackerNewsCollector, RssCollector
 from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
@@ -25,10 +25,17 @@ log = logging.getLogger("siftline")
 _DAY = 86400
 
 
+def build_collectors(cfg: Config) -> list[Collector]:
+    collectors: list[Collector] = [RssCollector(url) for url in cfg.rss_feeds]
+    if cfg.hn_feed:
+        collectors.append(HackerNewsCollector(feed=cfg.hn_feed, limit=cfg.hn_limit, min_score=cfg.hn_min_score))
+    return collectors
+
+
 def build_pipeline(cfg: Config) -> Pipeline:
     # Scoring and Telegram publishing are stand-ins until Phases 3 and 4.
     return Pipeline(
-        collectors=[RssCollector(url) for url in cfg.rss_feeds],
+        collectors=build_collectors(cfg),
         store=open_store(cfg.db_path),
         scorer=PassThroughScorer(),
         publisher=StdoutPublisher(),
@@ -84,8 +91,8 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
     except ValueError as exc:
         parser.error(f"bad configuration: {exc}")
     configure_logging(cfg.log_format, verbose=args.verbose)
-    if not cfg.rss_feeds:
-        parser.error("no sources configured; set SIFTLINE_RSS_FEEDS")
+    if not cfg.has_sources:
+        parser.error("no sources configured; set SIFTLINE_RSS_FEEDS and/or SIFTLINE_HN_FEED")
     if args.command == "run" and args.cycles is not None and args.cycles < 1:
         parser.error("--cycles must be at least 1")
 

@@ -90,3 +90,12 @@ def test_bad_config_is_a_usage_error():
     with pytest.raises(SystemExit) as exc:
         cli.main(["once"], env={"SIFTLINE_RSS_FEEDS": "https://x.example/feed", "SIFTLINE_POLL_INTERVAL": "0"})
     assert exc.value.code == 2
+
+
+def test_build_collectors_includes_hacker_news():
+    from siftline.collectors import HackerNewsCollector, RssCollector
+    from siftline.config import Config
+    cfg = Config.from_env({"SIFTLINE_RSS_FEEDS": "https://x.example/feed", "SIFTLINE_HN_FEED": "new", "SIFTLINE_HN_LIMIT": "5"})
+    rss, hn = cli.build_collectors(cfg)
+    assert isinstance(rss, RssCollector) and isinstance(hn, HackerNewsCollector)
+    assert (hn.feed, hn.limit) == ("new", 5)

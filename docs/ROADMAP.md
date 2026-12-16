@@ -18,7 +18,7 @@ Future work is done in small steps; tick items off as they land.
 - [x] Structured logging
 
 ## Phase 2 – More platforms
-- [ ] Hacker News collector
+- [x] Hacker News collector
 - [ ] Reddit collector
 - [ ] X / Twitter collector
 - [ ] Per-source rate limiting and error isolation
