@@ -35,5 +35,12 @@ class SeenStore(ABC):
             out.append(item)
         return out
 
+    def prune(self, older_than_seconds: float) -> int:
+        """Forget entries older than ``older_than_seconds``; returns how many.
+
+        Stores that do not track age keep everything and return 0.
+        """
+        return 0
+
     def close(self) -> None:  # pragma: no cover - trivial default
         pass

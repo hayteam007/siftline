@@ -26,6 +26,8 @@ class Config:
     llm_api_key: Optional[str] = None
     llm_model: str = "default"
     db_path: Optional[str] = None
+    log_format: str = "text"
+    seen_ttl_days: Optional[float] = None
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -39,6 +41,8 @@ class Config:
             llm_api_key=env.get("SIFTLINE_LLM_API_KEY"),
             llm_model=env.get("SIFTLINE_LLM_MODEL", "default"),
             db_path=env.get("SIFTLINE_DB_PATH") or None,
+            log_format=env.get("SIFTLINE_LOG_FORMAT", "text").strip().lower(),
+            seen_ttl_days=float(env["SIFTLINE_SEEN_TTL_DAYS"]) if env.get("SIFTLINE_SEEN_TTL_DAYS") else None,
         )
         cfg.validate()
         return cfg
@@ -48,3 +52,7 @@ class Config:
             raise ValueError("poll_interval_seconds must be positive")
         if not 0.0 <= self.importance_threshold <= 1.0:
             raise ValueError("importance_threshold must be between 0 and 1")
+        if self.seen_ttl_days is not None and self.seen_ttl_days <= 0:
+            raise ValueError("seen_ttl_days must be positive")
+        if self.log_format not in ("text", "json"):
+            raise ValueError("log_format must be 'text' or 'json'")

@@ -37,6 +37,20 @@ SIFTLINE_RSS_FEEDS=https://hnrss.org/frontpage siftline once
 exits (non-zero only if every source failed). Set `SIFTLINE_DB_PATH` to keep
 dedupe state between runs.
 
+```
+SIFTLINE_RSS_FEEDS=https://hnrss.org/frontpage SIFTLINE_DB_PATH=seen.db siftline run
+```
+
+`siftline run` repeats the cycle every `SIFTLINE_POLL_INTERVAL` seconds
+(measured start to start) until Ctrl-C or SIGTERM; the current cycle finishes
+first, and a second signal stops immediately. A cycle that raises is logged
+and the loop keeps going. With `SIFTLINE_SEEN_TTL_DAYS` set, seen entries
+older than that are pruned after each cycle. `--cycles N` exits after N cycles.
+
+Logs go to stderr as text by default; `SIFTLINE_LOG_FORMAT=json` writes one
+JSON object per line with fields such as `source`, `published` and
+`failed_sources`. `-v` enables debug logging.
+
 ## Configuration
 
 Environment variables (see `siftline/config.py`):
@@ -49,6 +63,8 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_TELEGRAM_BOT_TOKEN` | Telegram bot token | none |
 | `SIFTLINE_TELEGRAM_CHANNEL_ID` | target channel (e.g. `@mychannel`) | none |
 | `SIFTLINE_DB_PATH` | SQLite file for seen items (in-memory if unset) | none |
+| `SIFTLINE_SEEN_TTL_DAYS` | prune seen items older than this in `siftline run` | never |
+| `SIFTLINE_LOG_FORMAT` | `text` or `json` | `text` |
 | `SIFTLINE_LLM_API_KEY` / `SIFTLINE_LLM_MODEL` | LLM access | none / `default` |
 
 ## Development

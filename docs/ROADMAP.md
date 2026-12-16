@@ -14,8 +14,8 @@ Future work is done in small steps; tick items off as they land.
 - [x] Pipeline runner: collect → dedupe → score → publish (per-source error isolation)
 - [x] `Scorer` / `Publisher` interfaces with pass-through and stdout stand-ins
 - [x] CLI entrypoint: `siftline once`
-- [ ] CLI entrypoint: `siftline run` (poll loop)
-- [ ] Structured logging
+- [x] CLI entrypoint: `siftline run` (poll loop)
+- [x] Structured logging
 
 ## Phase 2 – More platforms
 - [ ] Hacker News collector

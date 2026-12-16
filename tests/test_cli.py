@@ -34,3 +34,59 @@ def test_once_requires_a_source():
     with pytest.raises(SystemExit) as exc:
         cli.main(["once"], env={})
     assert exc.value.code == 2
+
+
+def _no_sleep(monkeypatch):
+    real = cli.PollLoop
+    monkeypatch.setattr(cli, "PollLoop", lambda *a, **kw: real(*a, sleep=lambda s: None, **kw))
+
+
+def test_run_polls_until_cycle_limit(tmp_path, monkeypatch, capsys):
+    feeds = iter([FEED, FEED.replace("Big event", "Second").replace("/1<", "/2<")])
+    _fake_fetch(monkeypatch, lambda url: next(feeds))
+    _no_sleep(monkeypatch)
+    env = {"SIFTLINE_RSS_FEEDS": "https://x.example/feed", "SIFTLINE_DB_PATH": str(tmp_path / "s.db")}
+    assert cli.main(["run", "--cycles", "2"], env=env) == 0
+    out = capsys.readouterr().out
+    assert "Big event" in out and "Second" in out
+
+
+def test_run_survives_failing_sources(monkeypatch):
+    def boom(url):
+        raise OSError("down")
+
+    _fake_fetch(monkeypatch, boom)
+    _no_sleep(monkeypatch)
+    assert cli.main(["run", "--cycles", "2"], env={"SIFTLINE_RSS_FEEDS": "https://x.example/feed"}) == 0
+
+
+def test_run_passes_interval_and_ttl(monkeypatch):
+    seen = {}
+
+    class Recorder:
+        def __init__(self, pipeline, interval, prune_after=None):
+            seen.update(interval=interval, prune_after=prune_after)
+
+        def run(self, max_cycles=None):
+            return 0
+
+        def stop(self):
+            pass
+
+    monkeypatch.setattr(cli, "PollLoop", Recorder)
+    env = {"SIFTLINE_RSS_FEEDS": "https://x.example/feed",
+           "SIFTLINE_POLL_INTERVAL": "45", "SIFTLINE_SEEN_TTL_DAYS": "7"}
+    assert cli.main(["run"], env=env) == 0
+    assert seen == {"interval": 45, "prune_after": 7 * 86400}
+
+
+def test_run_rejects_zero_cycles():
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["run", "--cycles", "0"], env={"SIFTLINE_RSS_FEEDS": "https://x.example/feed"})
+    assert exc.value.code == 2
+
+
+def test_bad_config_is_a_usage_error():
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["once"], env={"SIFTLINE_RSS_FEEDS": "https://x.example/feed", "SIFTLINE_POLL_INTERVAL": "0"})
+    assert exc.value.code == 2

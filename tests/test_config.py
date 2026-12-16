@@ -33,3 +33,10 @@ def test_invalid_threshold_rejected():
 
 def test_db_path_from_env():
     assert Config.from_env({"SIFTLINE_DB_PATH": "/var/lib/siftline/seen.db"}).db_path == "/var/lib/siftline/seen.db"
+
+
+def test_seen_ttl_days():
+    assert Config.from_env({}).seen_ttl_days is None
+    assert Config.from_env({"SIFTLINE_SEEN_TTL_DAYS": "14"}).seen_ttl_days == 14.0
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_SEEN_TTL_DAYS": "0"})
