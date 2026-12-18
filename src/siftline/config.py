@@ -9,6 +9,10 @@ import os
 from dataclasses import dataclass, field
 from typing import Mapping, Optional
 
+from .collectors.reddit import MAX_LIMIT as REDDIT_MAX_LIMIT
+from .collectors.reddit import SORTS as REDDIT_SORTS
+from .collectors.reddit import normalize_subreddit
+
 
 def _split_csv(value: Optional[str]) -> list[str]:
     if not value:
@@ -31,10 +35,15 @@ class Config:
     hn_feed: Optional[str] = None
     hn_limit: int = 30
     hn_min_score: int = 0
+    reddit_subreddits: list[str] = field(default_factory=list)
+    reddit_sort: str = "hot"
+    reddit_limit: int = 25
+    reddit_min_score: int = 0
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "Config":
         env = os.environ if env is None else env
+        raw_subs = _split_csv(env.get("SIFTLINE_REDDIT_SUBREDDITS"))
         cfg = cls(
             rss_feeds=_split_csv(env.get("SIFTLINE_RSS_FEEDS")),
             poll_interval_seconds=int(env.get("SIFTLINE_POLL_INTERVAL", "300")),
@@ -49,6 +58,10 @@ class Config:
             hn_feed=(env.get("SIFTLINE_HN_FEED") or "").strip().lower() or None,
             hn_limit=int(env.get("SIFTLINE_HN_LIMIT", "30")),
             hn_min_score=int(env.get("SIFTLINE_HN_MIN_SCORE", "0")),
+            reddit_subreddits=[normalize_subreddit(s) for s in raw_subs],
+            reddit_sort=env.get("SIFTLINE_REDDIT_SORT", "hot").strip().lower(),
+            reddit_limit=int(env.get("SIFTLINE_REDDIT_LIMIT", "25")),
+            reddit_min_score=int(env.get("SIFTLINE_REDDIT_MIN_SCORE", "0")),
         )
         cfg.validate()
         return cfg
@@ -66,7 +79,11 @@ class Config:
             raise ValueError("hn_feed must be 'top', 'new' or 'best'")
         if self.hn_limit <= 0:
             raise ValueError("hn_limit must be positive")
+        if self.reddit_sort not in REDDIT_SORTS:
+            raise ValueError(f"reddit_sort must be one of {', '.join(REDDIT_SORTS)}")
+        if not 1 <= self.reddit_limit <= REDDIT_MAX_LIMIT:
+            raise ValueError(f"reddit_limit must be between 1 and {REDDIT_MAX_LIMIT}")
 
     @property
     def has_sources(self) -> bool:
-        return bool(self.rss_feeds or self.hn_feed)
+        return bool(self.rss_feeds or self.hn_feed or self.reddit_subreddits)

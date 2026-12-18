@@ -11,7 +11,7 @@ import signal
 import threading
 from typing import Mapping, Optional, Sequence
 
-from .collectors import Collector, HackerNewsCollector, RssCollector
+from .collectors import Collector, HackerNewsCollector, RedditCollector, RssCollector
 from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
@@ -29,6 +29,15 @@ def build_collectors(cfg: Config) -> list[Collector]:
     collectors: list[Collector] = [RssCollector(url) for url in cfg.rss_feeds]
     if cfg.hn_feed:
         collectors.append(HackerNewsCollector(feed=cfg.hn_feed, limit=cfg.hn_limit, min_score=cfg.hn_min_score))
+    for sub in cfg.reddit_subreddits:
+        collectors.append(
+            RedditCollector(
+                subreddit=sub,
+                sort=cfg.reddit_sort,
+                limit=cfg.reddit_limit,
+                min_score=cfg.reddit_min_score,
+            )
+        )
     return collectors
 
 
@@ -92,7 +101,7 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
         parser.error(f"bad configuration: {exc}")
     configure_logging(cfg.log_format, verbose=args.verbose)
     if not cfg.has_sources:
-        parser.error("no sources configured; set SIFTLINE_RSS_FEEDS and/or SIFTLINE_HN_FEED")
+        parser.error("no sources configured; set SIFTLINE_RSS_FEEDS, SIFTLINE_HN_FEED, or SIFTLINE_REDDIT_SUBREDDITS")
     if args.command == "run" and args.cycles is not None and args.cycles < 1:
         parser.error("--cycles must be at least 1")
 

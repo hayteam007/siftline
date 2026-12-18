@@ -55,3 +55,26 @@ def test_bad_hacker_news_feed_rejected():
         Config.from_env({"SIFTLINE_HN_FEED": "worst"})
     with pytest.raises(ValueError):
         Config.from_env({"SIFTLINE_HN_FEED": "top", "SIFTLINE_HN_LIMIT": "0"})
+
+
+def test_reddit_settings():
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_REDDIT_SUBREDDITS": "r/MachineLearning, LocalLLaMA",
+            "SIFTLINE_REDDIT_SORT": " New ",
+            "SIFTLINE_REDDIT_LIMIT": "15",
+            "SIFTLINE_REDDIT_MIN_SCORE": "25",
+        }
+    )
+    assert cfg.reddit_subreddits == ["MachineLearning", "LocalLLaMA"]
+    assert (cfg.reddit_sort, cfg.reddit_limit, cfg.reddit_min_score) == ("new", 15, 25)
+    assert cfg.has_sources
+
+
+def test_bad_reddit_settings_rejected():
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_REDDIT_SUBREDDITS": "bad/sub"})
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_REDDIT_SUBREDDITS": "python", "SIFTLINE_REDDIT_SORT": "best"})
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_REDDIT_SUBREDDITS": "python", "SIFTLINE_REDDIT_LIMIT": "150"})

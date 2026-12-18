@@ -19,7 +19,7 @@ Future work is done in small steps; tick items off as they land.
 
 ## Phase 2 – More platforms
 - [x] Hacker News collector
-- [ ] Reddit collector
+- [x] Reddit collector
 - [ ] X / Twitter collector
 - [ ] Per-source rate limiting and error isolation
 
