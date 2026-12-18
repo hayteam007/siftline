@@ -99,3 +99,22 @@ def test_build_collectors_includes_hacker_news():
     rss, hn = cli.build_collectors(cfg)
     assert isinstance(rss, RssCollector) and isinstance(hn, HackerNewsCollector)
     assert (hn.feed, hn.limit) == ("new", 5)
+
+
+def test_build_collectors_includes_reddit():
+    from siftline.collectors import RedditCollector
+    from siftline.config import Config
+
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_REDDIT_SUBREDDITS": "r/MachineLearning, LocalLLaMA",
+            "SIFTLINE_REDDIT_SORT": "new",
+            "SIFTLINE_REDDIT_LIMIT": "10",
+            "SIFTLINE_REDDIT_MIN_SCORE": "20",
+        }
+    )
+    collectors = cli.build_collectors(cfg)
+    assert len(collectors) == 2
+    assert all(isinstance(c, RedditCollector) for c in collectors)
+    assert [c.subreddit for c in collectors] == ["MachineLearning", "LocalLLaMA"]
+    assert (collectors[0].sort, collectors[0].limit, collectors[0].min_score) == ("new", 10, 20)
