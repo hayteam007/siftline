@@ -40,3 +40,18 @@ def test_seen_ttl_days():
     assert Config.from_env({"SIFTLINE_SEEN_TTL_DAYS": "14"}).seen_ttl_days == 14.0
     with pytest.raises(ValueError):
         Config.from_env({"SIFTLINE_SEEN_TTL_DAYS": "0"})
+
+
+def test_hacker_news_settings():
+    cfg = Config.from_env({"SIFTLINE_HN_FEED": " Best ", "SIFTLINE_HN_LIMIT": "10", "SIFTLINE_HN_MIN_SCORE": "50"})
+    assert (cfg.hn_feed, cfg.hn_limit, cfg.hn_min_score) == ("best", 10, 50)
+    assert cfg.has_sources
+    assert not Config.from_env({}).has_sources
+
+
+def test_bad_hacker_news_feed_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_HN_FEED": "worst"})
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_HN_FEED": "top", "SIFTLINE_HN_LIMIT": "0"})

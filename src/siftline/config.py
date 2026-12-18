@@ -28,6 +28,9 @@ class Config:
     db_path: Optional[str] = None
     log_format: str = "text"
     seen_ttl_days: Optional[float] = None
+    hn_feed: Optional[str] = None
+    hn_limit: int = 30
+    hn_min_score: int = 0
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -43,6 +46,9 @@ class Config:
             db_path=env.get("SIFTLINE_DB_PATH") or None,
             log_format=env.get("SIFTLINE_LOG_FORMAT", "text").strip().lower(),
             seen_ttl_days=float(env["SIFTLINE_SEEN_TTL_DAYS"]) if env.get("SIFTLINE_SEEN_TTL_DAYS") else None,
+            hn_feed=(env.get("SIFTLINE_HN_FEED") or "").strip().lower() or None,
+            hn_limit=int(env.get("SIFTLINE_HN_LIMIT", "30")),
+            hn_min_score=int(env.get("SIFTLINE_HN_MIN_SCORE", "0")),
         )
         cfg.validate()
         return cfg
@@ -56,3 +62,11 @@ class Config:
             raise ValueError("seen_ttl_days must be positive")
         if self.log_format not in ("text", "json"):
             raise ValueError("log_format must be 'text' or 'json'")
+        if self.hn_feed is not None and self.hn_feed not in ("top", "new", "best"):
+            raise ValueError("hn_feed must be 'top', 'new' or 'best'")
+        if self.hn_limit <= 0:
+            raise ValueError("hn_limit must be positive")
+
+    @property
+    def has_sources(self) -> bool:
+        return bool(self.rss_feeds or self.hn_feed)
