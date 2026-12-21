@@ -11,7 +11,13 @@ import signal
 import threading
 from typing import Mapping, Optional, Sequence
 
-from .collectors import Collector, HackerNewsCollector, RedditCollector, RssCollector
+from .collectors import (
+    Collector,
+    HackerNewsCollector,
+    RateLimitedCollector,
+    RedditCollector,
+    RssCollector,
+)
 from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
@@ -38,6 +44,16 @@ def build_collectors(cfg: Config) -> list[Collector]:
                 min_score=cfg.reddit_min_score,
             )
         )
+    if cfg.source_min_interval or cfg.source_backoff_base:
+        collectors = [
+            RateLimitedCollector(
+                col,
+                min_interval=cfg.source_min_interval,
+                backoff_base=cfg.source_backoff_base,
+                max_backoff=cfg.source_max_backoff,
+            )
+            for col in collectors
+        ]
     return collectors
 
 

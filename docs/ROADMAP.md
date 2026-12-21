@@ -21,7 +21,7 @@ Future work is done in small steps; tick items off as they land.
 - [x] Hacker News collector
 - [x] Reddit collector
 - [ ] X / Twitter collector
-- [ ] Per-source rate limiting and error isolation
+- [x] Per-source rate limiting and error isolation
 
 ## Phase 3 – LLM importance scoring
 - [ ] `Scorer` interface + prompt design (score 0–1, reason, short summary)

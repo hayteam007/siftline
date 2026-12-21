@@ -27,6 +27,14 @@ what actually matters and a Telegram bot that publishes it to a channel.
 fetch or parse is logged and skipped; items that fail to publish are not
 marked seen, so they are retried on the next cycle.
 
+Each collector is wrapped in a `RateLimitedCollector`. After a failure the
+source is skipped for a backoff period instead of being fetched again on the
+next cycle; HTTP 429/503 responses honor a `Retry-After` header when the
+server sends one. `SIFTLINE_SOURCE_MIN_INTERVAL` additionally spaces out
+fetches of a healthy source, which helps with platforms that throttle
+unauthenticated clients such as Reddit. A source that is waiting contributes
+no items for that cycle and is not counted as failed.
+
 ## Usage
 
 ```
@@ -68,6 +76,9 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_REDDIT_SORT` | Reddit listing sort: `hot`, `new`, `top`, or `rising` | `hot` |
 | `SIFTLINE_REDDIT_LIMIT` | posts fetched per subreddit per cycle (1–100) | 25 |
 | `SIFTLINE_REDDIT_MIN_SCORE` | skip Reddit posts below this score | 0 |
+| `SIFTLINE_SOURCE_MIN_INTERVAL` | minimum seconds between fetches of the same source (0 = every cycle) | 0 |
+| `SIFTLINE_SOURCE_BACKOFF_BASE` | seconds a source waits after a failure, doubling on consecutive failures (0 = off) | 60 |
+| `SIFTLINE_SOURCE_MAX_BACKOFF` | cap on failure backoff and on a `Retry-After` wait | 3600 |
 | `SIFTLINE_POLL_INTERVAL` | seconds between polls | 300 |
 | `SIFTLINE_IMPORTANCE_THRESHOLD` | 0–1 cutoff for publishing | 0.7 |
 | `SIFTLINE_TELEGRAM_BOT_TOKEN` | Telegram bot token | none |

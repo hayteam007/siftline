@@ -78,3 +78,18 @@ def test_bad_reddit_settings_rejected():
         Config.from_env({"SIFTLINE_REDDIT_SUBREDDITS": "python", "SIFTLINE_REDDIT_SORT": "best"})
     with pytest.raises(ValueError):
         Config.from_env({"SIFTLINE_REDDIT_SUBREDDITS": "python", "SIFTLINE_REDDIT_LIMIT": "150"})
+
+
+def test_rate_limit_settings():
+    cfg = Config.from_env({})
+    assert (cfg.source_min_interval, cfg.source_backoff_base, cfg.source_max_backoff) == (0, 60, 3600)
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_SOURCE_MIN_INTERVAL": "90",
+            "SIFTLINE_SOURCE_BACKOFF_BASE": "15",
+            "SIFTLINE_SOURCE_MAX_BACKOFF": "600",
+        }
+    )
+    assert (cfg.source_min_interval, cfg.source_backoff_base, cfg.source_max_backoff) == (90, 15, 600)
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_SOURCE_BACKOFF_BASE": "-1"})

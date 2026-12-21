@@ -2,6 +2,7 @@ import pytest
 
 from siftline import cli
 from siftline.collectors import rss
+from siftline.config import Config
 
 FEED = """<?xml version="1.0"?>
 <rss version="2.0"><channel>
@@ -96,7 +97,7 @@ def test_build_collectors_includes_hacker_news():
     from siftline.collectors import HackerNewsCollector, RssCollector
     from siftline.config import Config
     cfg = Config.from_env({"SIFTLINE_RSS_FEEDS": "https://x.example/feed", "SIFTLINE_HN_FEED": "new", "SIFTLINE_HN_LIMIT": "5"})
-    rss, hn = cli.build_collectors(cfg)
+    rss, hn = [getattr(c, "inner", c) for c in cli.build_collectors(cfg)]
     assert isinstance(rss, RssCollector) and isinstance(hn, HackerNewsCollector)
     assert (hn.feed, hn.limit) == ("new", 5)
 
@@ -113,8 +114,40 @@ def test_build_collectors_includes_reddit():
             "SIFTLINE_REDDIT_MIN_SCORE": "20",
         }
     )
-    collectors = cli.build_collectors(cfg)
+    collectors = [getattr(c, "inner", c) for c in cli.build_collectors(cfg)]
     assert len(collectors) == 2
     assert all(isinstance(c, RedditCollector) for c in collectors)
     assert [c.subreddit for c in collectors] == ["MachineLearning", "LocalLLaMA"]
     assert (collectors[0].sort, collectors[0].limit, collectors[0].min_score) == ("new", 10, 20)
+
+
+def test_build_collectors_wraps_sources_with_rate_limiting():
+    from siftline.collectors import RateLimitedCollector, RssCollector
+
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_RSS_FEEDS": "https://e.com/a.xml,https://e.com/b.xml",
+            "SIFTLINE_SOURCE_MIN_INTERVAL": "120",
+            "SIFTLINE_SOURCE_BACKOFF_BASE": "30",
+            "SIFTLINE_SOURCE_MAX_BACKOFF": "900",
+        }
+    )
+    collectors = cli.build_collectors(cfg)
+    assert len(collectors) == 2
+    assert all(isinstance(c, RateLimitedCollector) for c in collectors)
+    assert all(isinstance(c.inner, RssCollector) for c in collectors)
+    assert (collectors[0].min_interval, collectors[0].backoff_base, collectors[0].max_backoff) == (120, 30, 900)
+
+
+def test_rate_limiting_can_be_disabled():
+    from siftline.collectors import RateLimitedCollector
+
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_RSS_FEEDS": "https://e.com/a.xml",
+            "SIFTLINE_SOURCE_MIN_INTERVAL": "0",
+            "SIFTLINE_SOURCE_BACKOFF_BASE": "0",
+        }
+    )
+    collectors = [getattr(c, "inner", c) for c in cli.build_collectors(cfg)]
+    assert not any(isinstance(c, RateLimitedCollector) for c in collectors)
