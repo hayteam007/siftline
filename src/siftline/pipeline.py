@@ -15,8 +15,10 @@ from .store import SeenStore
 log = logging.getLogger(__name__)
 
 #: errors a single source may raise without taking down the whole cycle
-#: (``URLError``, timeouts and connection resets are all ``OSError``)
-SOURCE_ERRORS = (ET.ParseError, OSError, UnicodeError)
+#: (``URLError``, timeouts and connection resets are all ``OSError``;
+#: ``json.JSONDecodeError`` and collectors' malformed-payload errors are
+#: ``ValueError``)
+SOURCE_ERRORS = (ET.ParseError, OSError, UnicodeError, ValueError)
 
 
 def _describe(collector: Collector) -> str:
