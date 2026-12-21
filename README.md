@@ -33,6 +33,7 @@ marked seen, so they are retried on the next cycle.
 SIFTLINE_RSS_FEEDS=https://hnrss.org/frontpage siftline once
 # or straight from the Hacker News API:
 SIFTLINE_HN_FEED=top SIFTLINE_HN_MIN_SCORE=100 siftline once
+SIFTLINE_REDDIT_SUBREDDITS=MachineLearning,LocalLLaMA SIFTLINE_REDDIT_MIN_SCORE=50 siftline once
 ```
 
 `siftline once` runs a single collect → dedupe → score → publish cycle and
@@ -63,6 +64,10 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_HN_FEED` | Hacker News list to follow: `top`, `new` or `best` (unset = off) | none |
 | `SIFTLINE_HN_LIMIT` | stories fetched per cycle from that list | 30 |
 | `SIFTLINE_HN_MIN_SCORE` | skip HN stories below this point score | 0 |
+| `SIFTLINE_REDDIT_SUBREDDITS` | comma-separated public subreddits (optional `r/` prefix) | none |
+| `SIFTLINE_REDDIT_SORT` | Reddit listing sort: `hot`, `new`, `top`, or `rising` | `hot` |
+| `SIFTLINE_REDDIT_LIMIT` | posts fetched per subreddit per cycle (1–100) | 25 |
+| `SIFTLINE_REDDIT_MIN_SCORE` | skip Reddit posts below this score | 0 |
 | `SIFTLINE_POLL_INTERVAL` | seconds between polls | 300 |
 | `SIFTLINE_IMPORTANCE_THRESHOLD` | 0–1 cutoff for publishing | 0.7 |
 | `SIFTLINE_TELEGRAM_BOT_TOKEN` | Telegram bot token | none |
