@@ -14,7 +14,7 @@ what actually matters and a Telegram bot that publishes it to a channel.
 ```
 
 1. **Collectors** (`siftline.collectors`) – one class per platform implementing
-   the `Collector` interface and returning `NewsItem`s. RSS/Atom is implemented.
+   the `Collector` interface and returning `NewsItem`s. RSS/Atom, Hacker News, Reddit, and X (Twitter) are implemented.
 2. **Dedupe** (`siftline.store`) – items get a stable `fingerprint` from a
    normalized URL; a `SeenStore` (in-memory or SQLite) drops already-seen items.
 3. **LLM scoring** (`siftline.scoring`) – a `Scorer` gives each new item a
@@ -42,6 +42,7 @@ SIFTLINE_RSS_FEEDS=https://hnrss.org/frontpage siftline once
 # or straight from the Hacker News API:
 SIFTLINE_HN_FEED=top SIFTLINE_HN_MIN_SCORE=100 siftline once
 SIFTLINE_REDDIT_SUBREDDITS=MachineLearning,LocalLLaMA SIFTLINE_REDDIT_MIN_SCORE=50 siftline once
+SIFTLINE_X_BEARER_TOKEN=... SIFTLINE_X_USERNAMES=karpathy,OpenAI SIFTLINE_X_MIN_LIKES=25 siftline once
 ```
 
 `siftline once` runs a single collect → dedupe → score → publish cycle and
@@ -76,6 +77,11 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_REDDIT_SORT` | Reddit listing sort: `hot`, `new`, `top`, or `rising` | `hot` |
 | `SIFTLINE_REDDIT_LIMIT` | posts fetched per subreddit per cycle (1–100) | 25 |
 | `SIFTLINE_REDDIT_MIN_SCORE` | skip Reddit posts below this score | 0 |
+| `SIFTLINE_X_BEARER_TOKEN` | X API v2 Bearer token (unset = X collector skipped) | none |
+| `SIFTLINE_X_QUERIES` | comma-separated X recent-search queries | none |
+| `SIFTLINE_X_USERNAMES` | comma-separated X handles to follow (optional `@` prefix) | none |
+| `SIFTLINE_X_LIMIT` | posts fetched per X query/account per cycle (10–100) | 20 |
+| `SIFTLINE_X_MIN_LIKES` | skip X posts below this like count | 0 |
 | `SIFTLINE_SOURCE_MIN_INTERVAL` | minimum seconds between fetches of the same source (0 = every cycle) | 0 |
 | `SIFTLINE_SOURCE_BACKOFF_BASE` | seconds a source waits after a failure, doubling on consecutive failures (0 = off) | 60 |
 | `SIFTLINE_SOURCE_MAX_BACKOFF` | cap on failure backoff and on a `Retry-After` wait | 3600 |

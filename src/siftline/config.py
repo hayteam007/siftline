@@ -12,6 +12,9 @@ from typing import Mapping, Optional
 from .collectors.reddit import MAX_LIMIT as REDDIT_MAX_LIMIT
 from .collectors.reddit import SORTS as REDDIT_SORTS
 from .collectors.reddit import normalize_subreddit
+from .collectors.x import MAX_LIMIT as X_MAX_LIMIT
+from .collectors.x import MIN_LIMIT as X_MIN_LIMIT
+from .collectors.x import normalize_username
 
 
 def _split_csv(value: Optional[str]) -> list[str]:
@@ -39,6 +42,11 @@ class Config:
     reddit_sort: str = "hot"
     reddit_limit: int = 25
     reddit_min_score: int = 0
+    x_bearer_token: Optional[str] = None
+    x_queries: list[str] = field(default_factory=list)
+    x_usernames: list[str] = field(default_factory=list)
+    x_limit: int = 20
+    x_min_likes: int = 0
     source_min_interval: float = 0.0
     source_backoff_base: float = 60.0
     source_max_backoff: float = 3600.0
@@ -47,6 +55,7 @@ class Config:
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "Config":
         env = os.environ if env is None else env
         raw_subs = _split_csv(env.get("SIFTLINE_REDDIT_SUBREDDITS"))
+        raw_x_users = _split_csv(env.get("SIFTLINE_X_USERNAMES"))
         cfg = cls(
             rss_feeds=_split_csv(env.get("SIFTLINE_RSS_FEEDS")),
             poll_interval_seconds=int(env.get("SIFTLINE_POLL_INTERVAL", "300")),
@@ -65,6 +74,11 @@ class Config:
             reddit_sort=env.get("SIFTLINE_REDDIT_SORT", "hot").strip().lower(),
             reddit_limit=int(env.get("SIFTLINE_REDDIT_LIMIT", "25")),
             reddit_min_score=int(env.get("SIFTLINE_REDDIT_MIN_SCORE", "0")),
+            x_bearer_token=(env.get("SIFTLINE_X_BEARER_TOKEN") or "").strip() or None,
+            x_queries=_split_csv(env.get("SIFTLINE_X_QUERIES")),
+            x_usernames=[normalize_username(u) for u in raw_x_users],
+            x_limit=int(env.get("SIFTLINE_X_LIMIT", "20")),
+            x_min_likes=int(env.get("SIFTLINE_X_MIN_LIKES", "0")),
             source_min_interval=float(env.get("SIFTLINE_SOURCE_MIN_INTERVAL", "0")),
             source_backoff_base=float(env.get("SIFTLINE_SOURCE_BACKOFF_BASE", "60")),
             source_max_backoff=float(env.get("SIFTLINE_SOURCE_MAX_BACKOFF", "3600")),
@@ -89,10 +103,18 @@ class Config:
             raise ValueError(f"reddit_sort must be one of {', '.join(REDDIT_SORTS)}")
         if not 1 <= self.reddit_limit <= REDDIT_MAX_LIMIT:
             raise ValueError(f"reddit_limit must be between 1 and {REDDIT_MAX_LIMIT}")
+        if not X_MIN_LIMIT <= self.x_limit <= X_MAX_LIMIT:
+            raise ValueError(f"x_limit must be between {X_MIN_LIMIT} and {X_MAX_LIMIT}")
+        if self.x_min_likes < 0:
+            raise ValueError("x_min_likes must not be negative")
         for name in ("source_min_interval", "source_backoff_base", "source_max_backoff"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must not be negative")
 
     @property
+    def x_enabled(self) -> bool:
+        return bool(self.x_bearer_token and (self.x_queries or self.x_usernames))
+
+    @property
     def has_sources(self) -> bool:
-        return bool(self.rss_feeds or self.hn_feed or self.reddit_subreddits)
+        return bool(self.rss_feeds or self.hn_feed or self.reddit_subreddits or self.x_enabled)

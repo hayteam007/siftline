@@ -93,3 +93,42 @@ def test_rate_limit_settings():
     assert (cfg.source_min_interval, cfg.source_backoff_base, cfg.source_max_backoff) == (90, 15, 600)
     with pytest.raises(ValueError):
         Config.from_env({"SIFTLINE_SOURCE_BACKOFF_BASE": "-1"})
+
+
+def test_x_settings_and_graceful_skip_without_token():
+    cfg_no_token = Config.from_env({"SIFTLINE_X_QUERIES": "llm news", "SIFTLINE_X_USERNAMES": "@karpathy"})
+    assert cfg_no_token.x_bearer_token is None
+    assert cfg_no_token.x_queries == ["llm news"]
+    assert cfg_no_token.x_usernames == ["karpathy"]
+    assert not cfg_no_token.x_enabled
+    assert not cfg_no_token.has_sources
+
+    cfg_no_queries = Config.from_env({"SIFTLINE_X_BEARER_TOKEN": "tok"})
+    assert not cfg_no_queries.x_enabled
+    assert not cfg_no_queries.has_sources
+
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_X_BEARER_TOKEN": " tok123 ",
+            "SIFTLINE_X_QUERIES": "ai safety, local llm",
+            "SIFTLINE_X_USERNAMES": "@karpathy, OpenAI",
+            "SIFTLINE_X_LIMIT": "30",
+            "SIFTLINE_X_MIN_LIKES": "15",
+        }
+    )
+    assert cfg.x_bearer_token == "tok123"
+    assert cfg.x_queries == ["ai safety", "local llm"]
+    assert cfg.x_usernames == ["karpathy", "OpenAI"]
+    assert (cfg.x_limit, cfg.x_min_likes) == (30, 15)
+    assert cfg.x_enabled and cfg.has_sources
+
+
+def test_bad_x_settings_rejected():
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_X_USERNAMES": "bad handle"})
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_X_LIMIT": "5"})
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_X_LIMIT": "101"})
+    with pytest.raises(ValueError):
+        Config.from_env({"SIFTLINE_X_MIN_LIKES": "-1"})
