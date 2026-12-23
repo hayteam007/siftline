@@ -39,6 +39,9 @@ class Config:
     reddit_sort: str = "hot"
     reddit_limit: int = 25
     reddit_min_score: int = 0
+    source_min_interval: float = 0.0
+    source_backoff_base: float = 60.0
+    source_max_backoff: float = 3600.0
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "Config":
@@ -62,6 +65,9 @@ class Config:
             reddit_sort=env.get("SIFTLINE_REDDIT_SORT", "hot").strip().lower(),
             reddit_limit=int(env.get("SIFTLINE_REDDIT_LIMIT", "25")),
             reddit_min_score=int(env.get("SIFTLINE_REDDIT_MIN_SCORE", "0")),
+            source_min_interval=float(env.get("SIFTLINE_SOURCE_MIN_INTERVAL", "0")),
+            source_backoff_base=float(env.get("SIFTLINE_SOURCE_BACKOFF_BASE", "60")),
+            source_max_backoff=float(env.get("SIFTLINE_SOURCE_MAX_BACKOFF", "3600")),
         )
         cfg.validate()
         return cfg
@@ -83,6 +89,9 @@ class Config:
             raise ValueError(f"reddit_sort must be one of {', '.join(REDDIT_SORTS)}")
         if not 1 <= self.reddit_limit <= REDDIT_MAX_LIMIT:
             raise ValueError(f"reddit_limit must be between 1 and {REDDIT_MAX_LIMIT}")
+        for name in ("source_min_interval", "source_backoff_base", "source_max_backoff"):
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} must not be negative")
 
     @property
     def has_sources(self) -> bool:

@@ -111,3 +111,14 @@ def test_failed_publish_is_retried_next_cycle():
     pub.fail_urls.clear()
     stats = p.run_once()
     assert (stats.new, stats.published) == (1, 1)
+
+
+def test_malformed_payload_value_error_is_isolated():
+    # JSON decode errors and collectors' "unexpected payload" errors are ValueError
+    bad = FailingCollector(ValueError("unexpected Reddit listing payload"))
+    good = StaticCollector([_item(1)])
+    publisher = MemoryPublisher()
+    pipe = Pipeline([bad, good], MemorySeenStore(), PassThroughScorer(), publisher)
+    stats = pipe.run_once()
+    assert stats.failed_sources == ["failing"]
+    assert stats.published == 1
