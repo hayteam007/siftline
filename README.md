@@ -18,8 +18,15 @@ what actually matters and a Telegram bot that publishes it to a channel.
 2. **Dedupe** (`siftline.store`) – items get a stable `fingerprint` from a
    normalized URL; a `SeenStore` (in-memory or SQLite) drops already-seen items.
 3. **LLM scoring** (`siftline.scoring`) – a `Scorer` gives each new item a
-   0–1 importance score; items at or above `SIFTLINE_IMPORTANCE_THRESHOLD`
-   continue. For now `PassThroughScorer` lets everything through.
+   0–1 importance score, a short reason, and a concise summary; items at or
+   above `SIFTLINE_IMPORTANCE_THRESHOLD` continue. The LLM scorer is not wired
+   up yet: `PassThroughScorer` (the default) lets everything through, and
+   `SIFTLINE_SCORER=heuristic` uses `HeuristicScorer`, which scores items from
+   keyword matches (`SIFTLINE_SCORE_KEYWORDS`) and engagement (HN/Reddit
+   points and comments, X likes, retweets and replies). The heuristic scorer
+   will also serve as the fallback when the LLM is unavailable.
+   `siftline.scoring.prompt` holds the LLM prompt (system rubric plus a JSON
+   batch) and the parser for the model's structured JSON reply.
 4. **Telegram publisher** (`siftline.publish`) – a `Publisher` delivers items;
    `StdoutPublisher` prints them until the Telegram bot lands.
 
@@ -93,6 +100,8 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_SEEN_TTL_DAYS` | prune seen items older than this in `siftline run` | never |
 | `SIFTLINE_LOG_FORMAT` | `text` or `json` | `text` |
 | `SIFTLINE_LLM_API_KEY` / `SIFTLINE_LLM_MODEL` | LLM access | none / `default` |
+| `SIFTLINE_SCORER` | scorer to use: `passthrough` or `heuristic` | `passthrough` |
+| `SIFTLINE_SCORE_KEYWORDS` | comma-separated keywords/topics that raise the heuristic score | none |
 
 ## Development
 

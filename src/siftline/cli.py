@@ -25,7 +25,7 @@ from .logs import configure_logging
 from .pipeline import Pipeline
 from .publish import StdoutPublisher
 from .runner import PollLoop
-from .scoring import PassThroughScorer
+from .scoring import HeuristicScorer, PassThroughScorer, Scorer
 from .store import open_store
 
 log = logging.getLogger("siftline")
@@ -81,12 +81,20 @@ def build_collectors(cfg: Config) -> list[Collector]:
     return collectors
 
 
+def build_scorer(cfg: Config) -> Scorer:
+    # The LLM scorer lands later in Phase 3; until then "heuristic" scores by
+    # keywords and engagement, and "passthrough" lets everything through.
+    if cfg.scorer == "heuristic":
+        return HeuristicScorer(keywords=cfg.score_keywords)
+    return PassThroughScorer()
+
+
 def build_pipeline(cfg: Config) -> Pipeline:
-    # Scoring and Telegram publishing are stand-ins until Phases 3 and 4.
+    # Telegram publishing is a stand-in until Phase 4.
     return Pipeline(
         collectors=build_collectors(cfg),
         store=open_store(cfg.db_path),
-        scorer=PassThroughScorer(),
+        scorer=build_scorer(cfg),
         publisher=StdoutPublisher(),
         threshold=cfg.importance_threshold,
     )
