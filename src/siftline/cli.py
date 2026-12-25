@@ -17,7 +17,9 @@ from .collectors import (
     RateLimitedCollector,
     RedditCollector,
     RssCollector,
+    XCollector,
 )
+from .collectors.x import username_query
 from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
@@ -44,6 +46,28 @@ def build_collectors(cfg: Config) -> list[Collector]:
                 min_score=cfg.reddit_min_score,
             )
         )
+    if cfg.x_enabled:
+        for username in cfg.x_usernames:
+            collectors.append(
+                XCollector(
+                    query=username_query(username),
+                    bearer_token=cfg.x_bearer_token,
+                    limit=cfg.x_limit,
+                    min_likes=cfg.x_min_likes,
+                    label=f"@{username}",
+                )
+            )
+        for query in cfg.x_queries:
+            collectors.append(
+                XCollector(
+                    query=query,
+                    bearer_token=cfg.x_bearer_token,
+                    limit=cfg.x_limit,
+                    min_likes=cfg.x_min_likes,
+                )
+            )
+    elif cfg.x_queries or cfg.x_usernames:
+        log.info("skipping X collector: SIFTLINE_X_BEARER_TOKEN is not set")
     if cfg.source_min_interval or cfg.source_backoff_base:
         collectors = [
             RateLimitedCollector(
@@ -117,7 +141,7 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
         parser.error(f"bad configuration: {exc}")
     configure_logging(cfg.log_format, verbose=args.verbose)
     if not cfg.has_sources:
-        parser.error("no sources configured; set SIFTLINE_RSS_FEEDS, SIFTLINE_HN_FEED, or SIFTLINE_REDDIT_SUBREDDITS")
+        parser.error("no sources configured; set SIFTLINE_RSS_FEEDS, SIFTLINE_HN_FEED, SIFTLINE_REDDIT_SUBREDDITS, or SIFTLINE_X_BEARER_TOKEN + SIFTLINE_X_QUERIES/SIFTLINE_X_USERNAMES")
     if args.command == "run" and args.cycles is not None and args.cycles < 1:
         parser.error("--cycles must be at least 1")
 

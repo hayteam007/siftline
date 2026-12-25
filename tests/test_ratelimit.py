@@ -138,3 +138,29 @@ def test_wrapper_keeps_name_and_feed_url_and_validates():
     assert c.name == "scripted" and c.feed_url == "https://e.com/feed"
     with pytest.raises(ValueError):
         RateLimitedCollector(inner, min_interval=-1)
+
+
+def test_parse_retry_after_rejects_non_finite_and_handles_naive_http_date():
+    assert parse_retry_after("nan", now_wall=1000.0) is None
+    assert parse_retry_after("inf", now_wall=1000.0) is None
+    assert parse_retry_after("-inf", now_wall=1000.0) is None
+    # RFC-style date without timezone should be interpreted as UTC
+    naive_date = "Thu, 01 Jan 1970 00:05:00"
+    assert parse_retry_after(naive_date, now_wall=180.0) == pytest.approx(120.0)
+
+
+def test_failure_backoff_measured_from_completion_time():
+    now = [100.0]
+
+    class SlowFail(Collector):
+        name = "slow"
+
+        def collect(self):
+            now[0] += 25.0  # request hung for 25s before failing
+            raise OSError("timeout")
+
+    wrapped = RateLimitedCollector(SlowFail(), backoff_base=30.0, clock=lambda: now[0])
+    with pytest.raises(OSError):
+        wrapped.collect()
+    # Backoff should start at completion (t=125), not request start (t=100)
+    assert wrapped.waiting() == pytest.approx(30.0)

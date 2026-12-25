@@ -12,7 +12,9 @@ state across cycles, so it must live as long as the poll loop does.
 from __future__ import annotations
 
 import logging
+import math
 import time
+from datetime import timezone
 from email.utils import parsedate_to_datetime
 from typing import Callable, List, Optional
 from urllib.error import HTTPError
@@ -31,15 +33,19 @@ def parse_retry_after(value: Optional[str], now_wall: float) -> Optional[float]:
         return None
     value = value.strip()
     try:
-        return max(0.0, float(value))
+        seconds = float(value)
     except ValueError:
-        pass
+        seconds = None
+    if seconds is not None:
+        return max(0.0, seconds) if math.isfinite(seconds) else None
     try:
         when = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
     if when is None:
         return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
     return max(0.0, when.timestamp() - now_wall)
 
 
@@ -99,7 +105,7 @@ class RateLimitedCollector(Collector):
         except Exception as exc:
             self.consecutive_failures += 1
             delay = self._backoff(exc)
-            self._next_allowed = now + delay
+            self._next_allowed = self._clock() + delay
             if delay:
                 log.info("%s backing off for %.0fs after %s", self.name, delay, type(exc).__name__,
                          extra={"source": self.name, "backoff": round(delay, 1),

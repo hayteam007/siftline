@@ -151,3 +151,38 @@ def test_rate_limiting_can_be_disabled():
     )
     collectors = [getattr(c, "inner", c) for c in cli.build_collectors(cfg)]
     assert not any(isinstance(c, RateLimitedCollector) for c in collectors)
+
+
+def test_build_collectors_includes_x_and_skips_when_token_unset():
+    from siftline.collectors import RateLimitedCollector, RssCollector, XCollector
+
+    # Without bearer token, X is skipped gracefully while other sources still run
+    cfg_skip = Config.from_env(
+        {
+            "SIFTLINE_RSS_FEEDS": "https://e.com/a.xml",
+            "SIFTLINE_X_QUERIES": "llm",
+            "SIFTLINE_X_USERNAMES": "@karpathy",
+        }
+    )
+    inner_skip = [getattr(c, "inner", c) for c in cli.build_collectors(cfg_skip)]
+    assert len(inner_skip) == 1 and isinstance(inner_skip[0], RssCollector)
+
+    # With bearer token, usernames and queries are wired and rate-limited
+    cfg = Config.from_env(
+        {
+            "SIFTLINE_X_BEARER_TOKEN": "tok",
+            "SIFTLINE_X_USERNAMES": "@karpathy",
+            "SIFTLINE_X_QUERIES": "siftline OR llm",
+            "SIFTLINE_X_LIMIT": "15",
+            "SIFTLINE_X_MIN_LIKES": "10",
+        }
+    )
+    wrapped = cli.build_collectors(cfg)
+    assert len(wrapped) == 2
+    assert all(isinstance(c, RateLimitedCollector) for c in wrapped)
+    inner = [c.inner for c in wrapped]
+    assert all(isinstance(c, XCollector) for c in inner)
+    assert inner[0].name == "x:@karpathy"
+    assert inner[0].query == "from:karpathy -is:retweet"
+    assert inner[1].name == "x:siftline OR llm"
+    assert (inner[0].limit, inner[0].min_likes) == (15, 10)
