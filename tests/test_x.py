@@ -1,3 +1,4 @@
+import math
 from datetime import timezone
 import urllib.parse
 import pytest
@@ -131,3 +132,32 @@ def test_constructor_validation():
         XCollector(query="ai", bearer_token="tok", limit=101)
     with pytest.raises(ValueError):
         XCollector(query="ai", bearer_token="tok", min_likes=-1)
+
+
+def test_non_finite_metrics_do_not_fail_the_batch():
+    payload = {
+        "data": [
+            {"id": "1", "text": "good post", "public_metrics": {"like_count": 5}},
+            {
+                "id": "2",
+                "text": "odd metrics",
+                "public_metrics": {
+                    "like_count": math.inf,
+                    "retweet_count": math.nan,
+                    "reply_count": -math.inf,
+                },
+            },
+            {"id": "3", "text": "bool metric", "public_metrics": {"like_count": True}},
+        ],
+        "meta": {"result_count": 3},
+    }
+    items = XCollector(query="ai", fetch_json=lambda _u: payload).collect()
+    assert [i.extra["tweet_id"] for i in items] == ["1", "2", "3"]
+    odd = items[1].extra
+    assert (odd["likes"], odd["retweets"], odd["replies"]) == (0, 0, 0)
+    assert items[2].extra["likes"] == 0
+
+
+def test_negative_metric_is_clamped_to_zero():
+    item = tweet_to_news({"id": "9", "text": "neg", "public_metrics": {"like_count": -3}})
+    assert item is not None and item.extra["likes"] == 0

@@ -16,6 +16,9 @@ from .collectors.x import MAX_LIMIT as X_MAX_LIMIT
 from .collectors.x import MIN_LIMIT as X_MIN_LIMIT
 from .collectors.x import normalize_username
 
+#: values accepted by SIFTLINE_SCORER
+SCORERS = ("passthrough", "heuristic")
+
 
 def _split_csv(value: Optional[str]) -> list[str]:
     if not value:
@@ -32,6 +35,8 @@ class Config:
     telegram_channel_id: Optional[str] = None
     llm_api_key: Optional[str] = None
     llm_model: str = "default"
+    scorer: str = "passthrough"
+    score_keywords: list[str] = field(default_factory=list)
     db_path: Optional[str] = None
     log_format: str = "text"
     seen_ttl_days: Optional[float] = None
@@ -64,6 +69,8 @@ class Config:
             telegram_channel_id=env.get("SIFTLINE_TELEGRAM_CHANNEL_ID"),
             llm_api_key=env.get("SIFTLINE_LLM_API_KEY"),
             llm_model=env.get("SIFTLINE_LLM_MODEL", "default"),
+            scorer=env.get("SIFTLINE_SCORER", "passthrough").strip().lower() or "passthrough",
+            score_keywords=_split_csv(env.get("SIFTLINE_SCORE_KEYWORDS")),
             db_path=env.get("SIFTLINE_DB_PATH") or None,
             log_format=env.get("SIFTLINE_LOG_FORMAT", "text").strip().lower(),
             seen_ttl_days=float(env["SIFTLINE_SEEN_TTL_DAYS"]) if env.get("SIFTLINE_SEEN_TTL_DAYS") else None,
@@ -93,6 +100,8 @@ class Config:
             raise ValueError("importance_threshold must be between 0 and 1")
         if self.seen_ttl_days is not None and self.seen_ttl_days <= 0:
             raise ValueError("seen_ttl_days must be positive")
+        if self.scorer not in SCORERS:
+            raise ValueError(f"scorer must be one of {', '.join(SCORERS)}")
         if self.log_format not in ("text", "json"):
             raise ValueError("log_format must be 'text' or 'json'")
         if self.hn_feed is not None and self.hn_feed not in ("top", "new", "best"):
