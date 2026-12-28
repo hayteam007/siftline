@@ -25,7 +25,7 @@ from .logs import configure_logging
 from .pipeline import Pipeline
 from .publish import StdoutPublisher
 from .runner import PollLoop
-from .scoring import HeuristicScorer, PassThroughScorer, Scorer
+from .scoring import HeuristicScorer, LLMScorer, PassThroughScorer, Scorer
 from .store import open_store
 
 log = logging.getLogger("siftline")
@@ -82,8 +82,24 @@ def build_collectors(cfg: Config) -> list[Collector]:
 
 
 def build_scorer(cfg: Config) -> Scorer:
-    # The LLM scorer lands later in Phase 3; until then "heuristic" scores by
-    # keywords and engagement, and "passthrough" lets everything through.
+    # "llm" asks the model and falls back to the heuristic scorer per batch
+    # (or entirely when no API key is set); "heuristic" scores by keywords and
+    # engagement; "passthrough" lets everything through.
+    if cfg.scorer == "llm":
+        heuristic = HeuristicScorer(keywords=cfg.score_keywords)
+        if not cfg.llm_api_key:
+            log.warning("SIFTLINE_SCORER=llm but SIFTLINE_LLM_API_KEY is unset; using the heuristic scorer")
+            return heuristic
+        return LLMScorer(
+            cfg.llm_api_key,
+            cfg.llm_model,
+            base_url=cfg.llm_base_url,
+            topics=cfg.score_keywords,
+            batch_size=cfg.llm_batch_size,
+            max_retries=cfg.llm_max_retries,
+            timeout=cfg.llm_timeout,
+            fallback=heuristic,
+        )
     if cfg.scorer == "heuristic":
         return HeuristicScorer(keywords=cfg.score_keywords)
     return PassThroughScorer()

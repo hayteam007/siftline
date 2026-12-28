@@ -132,3 +132,38 @@ def test_bad_x_settings_rejected():
         Config.from_env({"SIFTLINE_X_LIMIT": "101"})
     with pytest.raises(ValueError):
         Config.from_env({"SIFTLINE_X_MIN_LIKES": "-1"})
+
+
+def test_llm_settings_from_env():
+    cfg = Config.from_env({
+        "SIFTLINE_SCORER": "LLM",
+        "SIFTLINE_LLM_API_KEY": " sk-x ",
+        "SIFTLINE_LLM_MODEL": "gpt-test",
+        "SIFTLINE_LLM_BASE_URL": "http://localhost:8000/v1",
+        "SIFTLINE_LLM_BATCH_SIZE": "5",
+        "SIFTLINE_LLM_MAX_RETRIES": "0",
+        "SIFTLINE_LLM_TIMEOUT": "12.5",
+    })
+    assert cfg.scorer == "llm"
+    assert (cfg.llm_api_key, cfg.llm_model, cfg.llm_base_url) == ("sk-x", "gpt-test", "http://localhost:8000/v1")
+    assert (cfg.llm_batch_size, cfg.llm_max_retries, cfg.llm_timeout) == (5, 0, 12.5)
+
+
+def test_llm_defaults():
+    cfg = Config.from_env({"SIFTLINE_LLM_API_KEY": "  "})
+    assert cfg.llm_api_key is None
+    assert cfg.llm_base_url == "https://api.openai.com/v1"
+    assert (cfg.llm_batch_size, cfg.llm_max_retries, cfg.llm_timeout) == (10, 2, 30.0)
+
+
+@pytest.mark.parametrize("env", [
+    {"SIFTLINE_LLM_BATCH_SIZE": "0"},
+    {"SIFTLINE_LLM_BATCH_SIZE": "51"},
+    {"SIFTLINE_LLM_MAX_RETRIES": "-1"},
+    {"SIFTLINE_LLM_TIMEOUT": "0"},
+    {"SIFTLINE_LLM_TIMEOUT": "nan"},
+    {"SIFTLINE_LLM_BASE_URL": "ftp://x"},
+])
+def test_invalid_llm_settings_rejected(env):
+    with pytest.raises(ValueError):
+        Config.from_env(env)
