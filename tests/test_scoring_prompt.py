@@ -103,6 +103,10 @@ def test_parse_response_truncates_long_reason_and_summary():
     '{"results": [{"id": 0, "score": "high"}, {"id": 1, "score": 0.6}]}',
     '{"results": [{"id": 0, "score": true}, {"id": 1, "score": 0.6}]}',
     '{"results": ["oops", {"id": 1, "score": 0.6}]}',
+    '{"results": [{"id": 0, "score": NaN}, {"id": 1, "score": 0.6}]}',
+    '{"results": [{"id": 0, "score": Infinity}, {"id": 1, "score": 0.6}]}',
+    '{"results": [{"id": 0, "score": "inf"}, {"id": 1, "score": 0.6}]}',
+    '{"results": [{"id": 0, "score": "-Infinity"}, {"id": 1, "score": 0.6}]}',
 ])
 def test_parse_response_rejects_malformed_replies(reply):
     with pytest.raises(ScoringResponseError):

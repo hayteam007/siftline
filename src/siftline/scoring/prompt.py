@@ -142,16 +142,24 @@ def _parse_id(raw: object) -> Optional[int]:
 
 
 def _parse_score(raw: object) -> Optional[float]:
+    """Numeric score from the reply, or None if missing or not finite.
+
+    json.loads accepts NaN / Infinity literals and float() accepts "inf", so
+    non-finite values are rejected explicitly instead of being clamped to a
+    misleading 0.0 or 1.0.
+    """
     if isinstance(raw, bool):
         return None
     if isinstance(raw, (int, float)):
-        return float(raw)
-    if isinstance(raw, str):
+        value = float(raw)
+    elif isinstance(raw, str):
         try:
-            return float(raw.strip())
+            value = float(raw.strip())
         except ValueError:
             return None
-    return None
+    else:
+        return None
+    return value if math.isfinite(value) else None
 
 
 def parse_scoring_response(text: str, items: Sequence[NewsItem]) -> List[ScoredItem]:
@@ -182,7 +190,7 @@ def parse_scoring_response(text: str, items: Sequence[NewsItem]) -> List[ScoredI
         entry = by_id[i]
         raw_score = _parse_score(entry.get("score"))
         if raw_score is None:
-            raise ScoringResponseError(f"result {i} has no numeric score")
+            raise ScoringResponseError(f"result {i} has no finite numeric score")
         summary = _collapse(entry.get("summary"), MAX_SUMMARY_CHARS) or item.summary
         scored.append(
             ScoredItem(
