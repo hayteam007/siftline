@@ -10,6 +10,7 @@ is absent).
 from __future__ import annotations
 
 import json
+import math
 import re
 import urllib.parse
 import urllib.request
@@ -95,8 +96,17 @@ def _parse_created_at(raw: object) -> Optional[datetime]:
 
 
 def _int_metric(metrics: Mapping[str, object], key: str) -> int:
+    """Read a non-negative engagement count, treating bad values as 0.
+
+    Non-finite floats (``inf``/``nan``) and booleans are ignored so one odd
+    ``public_metrics`` entry cannot fail the whole batch.
+    """
     val = metrics.get(key)
-    return int(val) if isinstance(val, (int, float)) else 0
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return 0
+    if isinstance(val, float) and not math.isfinite(val):
+        return 0
+    return max(0, int(val))
 
 
 def tweet_to_news(

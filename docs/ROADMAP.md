@@ -24,9 +24,9 @@ Future work is done in small steps; tick items off as they land.
 - [x] Per-source rate limiting and error isolation
 
 ## Phase 3 – LLM importance scoring
-- [ ] `Scorer` interface + prompt design (score 0–1, reason, short summary)
+- [x] `Scorer` interface + prompt design (score 0–1, reason, short summary)
 - [ ] LLM-backed scorer with retries and batching
-- [ ] Heuristic fallback scorer when LLM is unavailable
+- [x] Heuristic fallback scorer when LLM is unavailable
 - [ ] Evaluation set + tests with a fake LLM
 
 ## Phase 4 – Telegram
