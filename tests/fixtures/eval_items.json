@@ -1,0 +1,170 @@
+[
+  {
+    "source": "hn",
+    "title": "Critical OpenSSL vulnerability allows remote code execution; patch released",
+    "url": "https://eval.example/1",
+    "summary": "Maintainers urge all users to upgrade immediately after a heap overflow in TLS handshake parsing was disclosed.",
+    "extra": {
+      "score": 1450,
+      "comments": 610
+    },
+    "important": true
+  },
+  {
+    "source": "rss:reuters",
+    "title": "Federal Reserve cuts interest rates by half a point in surprise move",
+    "url": "https://eval.example/2",
+    "summary": "The central bank cited a sharp slowdown in hiring and said further cuts were possible.",
+    "extra": {},
+    "important": true
+  },
+  {
+    "source": "x",
+    "title": "OpenAI releases new flagship model with major gains on reasoning benchmarks",
+    "url": "https://eval.example/3",
+    "summary": "The model is available today in the API with a larger context window and lower prices.",
+    "extra": {
+      "likes": 42000,
+      "retweets": 9100,
+      "replies": 3800
+    },
+    "important": true
+  },
+  {
+    "source": "reddit:r/technology",
+    "title": "Major cloud provider outage takes down thousands of websites",
+    "url": "https://eval.example/4",
+    "summary": "Status page reports elevated error rates across several regions; root cause under investigation.",
+    "extra": {
+      "score": 23000,
+      "comments": 4100
+    },
+    "important": true
+  },
+  {
+    "source": "rss:ap",
+    "title": "Magnitude 7.4 earthquake strikes off the coast of Japan; tsunami warning issued",
+    "url": "https://eval.example/5",
+    "summary": "Residents in coastal areas have been told to move to higher ground.",
+    "extra": {},
+    "important": true
+  },
+  {
+    "source": "hn",
+    "title": "EU passes AI Act implementing rules for general-purpose models",
+    "url": "https://eval.example/6",
+    "summary": "The rules set transparency and safety obligations for providers starting next year.",
+    "extra": {
+      "score": 890,
+      "comments": 420
+    },
+    "important": true
+  },
+  {
+    "source": "x",
+    "title": "Bitcoin ETF sees record $3B inflow as price hits all-time high",
+    "url": "https://eval.example/7",
+    "summary": "Analysts point to institutional demand following the approval of new spot products.",
+    "extra": {
+      "likes": 18000,
+      "retweets": 5200,
+      "replies": 1900
+    },
+    "important": true
+  },
+  {
+    "source": "hn",
+    "title": "Linux kernel 6.x released with new scheduler",
+    "url": "https://eval.example/8",
+    "summary": "Linus Torvalds announced the release, which includes the long-awaited EEVDF scheduler work.",
+    "extra": {
+      "score": 720,
+      "comments": 260
+    },
+    "important": true
+  },
+  {
+    "source": "reddit:r/programming",
+    "title": "My weekend project: a to-do app in Rust",
+    "url": "https://eval.example/9",
+    "summary": "I wanted to learn Rust so I built a small CLI to-do list. Feedback welcome!",
+    "extra": {
+      "score": 35,
+      "comments": 12
+    },
+    "important": false
+  },
+  {
+    "source": "x",
+    "title": "Good morning everyone, coffee time",
+    "url": "https://eval.example/10",
+    "summary": "Starting the day right.",
+    "extra": {
+      "likes": 12,
+      "retweets": 0,
+      "replies": 3
+    },
+    "important": false
+  },
+  {
+    "source": "rss:blog",
+    "title": "10 productivity tips for remote workers",
+    "url": "https://eval.example/11",
+    "summary": "Simple habits to stay focused when working from home.",
+    "extra": {},
+    "important": false
+  },
+  {
+    "source": "hn",
+    "title": "Show HN: Yet another static site generator",
+    "url": "https://eval.example/12",
+    "summary": "Built with Go, supports Markdown and themes.",
+    "extra": {
+      "score": 18,
+      "comments": 9
+    },
+    "important": false
+  },
+  {
+    "source": "reddit:r/pics",
+    "title": "Sunset over the lake from my backyard",
+    "url": "https://eval.example/13",
+    "summary": "Shot on my phone last night.",
+    "extra": {
+      "score": 2100,
+      "comments": 85
+    },
+    "important": false
+  },
+  {
+    "source": "x",
+    "title": "Thread: my favourite VS Code themes of the year",
+    "url": "https://eval.example/14",
+    "summary": "A roundup of 12 themes I have been trying out.",
+    "extra": {
+      "likes": 300,
+      "retweets": 40,
+      "replies": 25
+    },
+    "important": false
+  },
+  {
+    "source": "rss:blog",
+    "title": "Company announces minor update to its mobile app icon",
+    "url": "https://eval.example/15",
+    "summary": "The refreshed icon rolls out this week.",
+    "extra": {},
+    "important": false
+  },
+  {
+    "source": "hn",
+    "title": "Ask HN: What are you reading this month?",
+    "url": "https://eval.example/16",
+    "summary": "Share the books you are reading.",
+    "extra": {
+      "score": 95,
+      "comments": 140
+    },
+    "important": false
+  }
+]
