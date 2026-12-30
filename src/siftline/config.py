@@ -15,9 +15,11 @@ from .collectors.reddit import normalize_subreddit
 from .collectors.x import MAX_LIMIT as X_MAX_LIMIT
 from .collectors.x import MIN_LIMIT as X_MIN_LIMIT
 from .collectors.x import normalize_username
+from .scoring.llm import DEFAULT_BASE_URL as LLM_DEFAULT_BASE_URL
+from .scoring.llm import MAX_BATCH_SIZE as LLM_MAX_BATCH_SIZE
 
 #: values accepted by SIFTLINE_SCORER
-SCORERS = ("passthrough", "heuristic")
+SCORERS = ("passthrough", "heuristic", "llm")
 
 
 def _split_csv(value: Optional[str]) -> list[str]:
@@ -35,6 +37,10 @@ class Config:
     telegram_channel_id: Optional[str] = None
     llm_api_key: Optional[str] = None
     llm_model: str = "default"
+    llm_base_url: str = LLM_DEFAULT_BASE_URL
+    llm_batch_size: int = 10
+    llm_max_retries: int = 2
+    llm_timeout: float = 30.0
     scorer: str = "passthrough"
     score_keywords: list[str] = field(default_factory=list)
     db_path: Optional[str] = None
@@ -67,8 +73,12 @@ class Config:
             importance_threshold=float(env.get("SIFTLINE_IMPORTANCE_THRESHOLD", "0.7")),
             telegram_bot_token=env.get("SIFTLINE_TELEGRAM_BOT_TOKEN"),
             telegram_channel_id=env.get("SIFTLINE_TELEGRAM_CHANNEL_ID"),
-            llm_api_key=env.get("SIFTLINE_LLM_API_KEY"),
-            llm_model=env.get("SIFTLINE_LLM_MODEL", "default"),
+            llm_api_key=(env.get("SIFTLINE_LLM_API_KEY") or "").strip() or None,
+            llm_model=env.get("SIFTLINE_LLM_MODEL", "default").strip() or "default",
+            llm_base_url=(env.get("SIFTLINE_LLM_BASE_URL") or "").strip() or LLM_DEFAULT_BASE_URL,
+            llm_batch_size=int(env.get("SIFTLINE_LLM_BATCH_SIZE", "10")),
+            llm_max_retries=int(env.get("SIFTLINE_LLM_MAX_RETRIES", "2")),
+            llm_timeout=float(env.get("SIFTLINE_LLM_TIMEOUT", "30")),
             scorer=env.get("SIFTLINE_SCORER", "passthrough").strip().lower() or "passthrough",
             score_keywords=_split_csv(env.get("SIFTLINE_SCORE_KEYWORDS")),
             db_path=env.get("SIFTLINE_DB_PATH") or None,
@@ -102,6 +112,14 @@ class Config:
             raise ValueError("seen_ttl_days must be positive")
         if self.scorer not in SCORERS:
             raise ValueError(f"scorer must be one of {', '.join(SCORERS)}")
+        if not 1 <= self.llm_batch_size <= LLM_MAX_BATCH_SIZE:
+            raise ValueError(f"llm_batch_size must be between 1 and {LLM_MAX_BATCH_SIZE}")
+        if self.llm_max_retries < 0:
+            raise ValueError("llm_max_retries must not be negative")
+        if not self.llm_timeout > 0:
+            raise ValueError("llm_timeout must be positive")
+        if not self.llm_base_url.startswith(("https://", "http://")):
+            raise ValueError("llm_base_url must be an http(s) URL")
         if self.log_format not in ("text", "json"):
             raise ValueError("log_format must be 'text' or 'json'")
         if self.hn_feed is not None and self.hn_feed not in ("top", "new", "best"):

@@ -186,3 +186,23 @@ def test_build_collectors_includes_x_and_skips_when_token_unset():
     assert inner[0].query == "from:karpathy -is:retweet"
     assert inner[1].name == "x:siftline OR llm"
     assert (inner[0].limit, inner[0].min_likes) == (15, 10)
+
+
+def test_build_scorer_llm_with_key_uses_llm_with_heuristic_fallback():
+    from siftline.cli import build_scorer
+    from siftline.scoring import HeuristicScorer, LLMScorer
+
+    cfg = Config.from_env({"SIFTLINE_SCORER": "llm", "SIFTLINE_LLM_API_KEY": "sk-x",
+                           "SIFTLINE_LLM_MODEL": "m", "SIFTLINE_LLM_BATCH_SIZE": "4",
+                           "SIFTLINE_SCORE_KEYWORDS": "ai,rust"})
+    scorer = build_scorer(cfg)
+    assert isinstance(scorer, LLMScorer)
+    assert (scorer.model, scorer.batch_size, scorer.topics) == ("m", 4, ("ai", "rust"))
+    assert isinstance(scorer.fallback, HeuristicScorer)
+
+
+def test_build_scorer_llm_without_key_falls_back_to_heuristic():
+    from siftline.cli import build_scorer
+    from siftline.scoring import HeuristicScorer
+
+    assert isinstance(build_scorer(Config.from_env({"SIFTLINE_SCORER": "llm"})), HeuristicScorer)

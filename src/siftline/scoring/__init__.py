@@ -1,5 +1,6 @@
 from .base import ScoredItem, Scorer, clamp_score
 from .heuristic import HeuristicScorer
+from .llm import LLMScorer, LLMScoringError
 from .passthrough import PassThroughScorer
 from .prompt import (
     SYSTEM_PROMPT,
@@ -12,6 +13,8 @@ from .prompt import (
 __all__ = [
     "SYSTEM_PROMPT",
     "HeuristicScorer",
+    "LLMScorer",
+    "LLMScoringError",
     "PassThroughScorer",
     "ScoredItem",
     "Scorer",

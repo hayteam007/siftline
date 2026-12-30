@@ -25,7 +25,7 @@ Future work is done in small steps; tick items off as they land.
 
 ## Phase 3 – LLM importance scoring
 - [x] `Scorer` interface + prompt design (score 0–1, reason, short summary)
-- [ ] LLM-backed scorer with retries and batching
+- [x] LLM-backed scorer with retries and batching
 - [x] Heuristic fallback scorer when LLM is unavailable
 - [ ] Evaluation set + tests with a fake LLM
 

@@ -19,12 +19,15 @@ what actually matters and a Telegram bot that publishes it to a channel.
    normalized URL; a `SeenStore` (in-memory or SQLite) drops already-seen items.
 3. **LLM scoring** (`siftline.scoring`) – a `Scorer` gives each new item a
    0–1 importance score, a short reason, and a concise summary; items at or
-   above `SIFTLINE_IMPORTANCE_THRESHOLD` continue. The LLM scorer is not wired
-   up yet: `PassThroughScorer` (the default) lets everything through, and
-   `SIFTLINE_SCORER=heuristic` uses `HeuristicScorer`, which scores items from
-   keyword matches (`SIFTLINE_SCORE_KEYWORDS`) and engagement (HN/Reddit
-   points and comments, X likes, retweets and replies). The heuristic scorer
-   will also serve as the fallback when the LLM is unavailable.
+   above `SIFTLINE_IMPORTANCE_THRESHOLD` continue. `SIFTLINE_SCORER=llm` uses
+   `LLMScorer`, which sends items in batches to any OpenAI-compatible
+   chat-completions API (`SIFTLINE_LLM_BASE_URL`), retries timeouts, 429/5xx
+   and unparseable replies with backoff, and scores a batch that still fails
+   with the heuristic scorer instead. `SIFTLINE_SCORER=heuristic` uses
+   `HeuristicScorer` directly, which scores items from keyword matches
+   (`SIFTLINE_SCORE_KEYWORDS`, also passed to the LLM as topics of interest)
+   and engagement (HN/Reddit points and comments, X likes, retweets and
+   replies). `PassThroughScorer` (the default) lets everything through.
    `siftline.scoring.prompt` holds the LLM prompt (system rubric plus a JSON
    batch) and the parser for the model's structured JSON reply.
 4. **Telegram publisher** (`siftline.publish`) – a `Publisher` delivers items;
@@ -99,8 +102,13 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_DB_PATH` | SQLite file for seen items (in-memory if unset) | none |
 | `SIFTLINE_SEEN_TTL_DAYS` | prune seen items older than this in `siftline run` | never |
 | `SIFTLINE_LOG_FORMAT` | `text` or `json` | `text` |
-| `SIFTLINE_LLM_API_KEY` / `SIFTLINE_LLM_MODEL` | LLM access | none / `default` |
-| `SIFTLINE_SCORER` | scorer to use: `passthrough` or `heuristic` | `passthrough` |
+| `SIFTLINE_SCORER` | scorer to use: `passthrough`, `heuristic` or `llm` | `passthrough` |
+| `SIFTLINE_LLM_API_KEY` | API key for the LLM scorer (falls back to `heuristic` when unset) | none |
+| `SIFTLINE_LLM_MODEL` | model name sent to the chat-completions API | `default` |
+| `SIFTLINE_LLM_BASE_URL` | OpenAI-compatible API base URL (`/chat/completions` is appended) | `https://api.openai.com/v1` |
+| `SIFTLINE_LLM_BATCH_SIZE` | items scored per LLM request (1–50) | 10 |
+| `SIFTLINE_LLM_MAX_RETRIES` | retries per batch for timeouts, 429/5xx and unparseable replies | 2 |
+| `SIFTLINE_LLM_TIMEOUT` | seconds per LLM request | 30 |
 | `SIFTLINE_SCORE_KEYWORDS` | comma-separated keywords/topics that raise the heuristic score | none |
 
 ## Development
