@@ -1,7 +1,9 @@
 """Command-line entrypoint.
 
 ``siftline once`` runs a single polling cycle; ``siftline run`` keeps polling
-every ``SIFTLINE_POLL_INTERVAL`` seconds until Ctrl-C or SIGTERM.
+every ``SIFTLINE_POLL_INTERVAL`` seconds until Ctrl-C or SIGTERM;
+``siftline eval FILE`` scores a labelled evaluation set with the configured
+scorer and prints precision/recall/AUC without collecting or publishing.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ from .logs import configure_logging
 from .pipeline import Pipeline
 from .publish import StdoutPublisher
 from .runner import PollLoop
-from .scoring import HeuristicScorer, LLMScorer, PassThroughScorer, Scorer
+from .scoring import HeuristicScorer, LLMScorer, PassThroughScorer, Scorer, evaluate, load_eval_set
 from .store import open_store
 
 log = logging.getLogger("siftline")
@@ -150,6 +152,22 @@ def _run(pipeline: Pipeline, cfg: Config, max_cycles: Optional[int]) -> int:
     return 0
 
 
+def _eval(parser: argparse.ArgumentParser, cfg: Config, path: str, threshold: Optional[float]) -> int:
+    threshold = cfg.importance_threshold if threshold is None else threshold
+    if not 0.0 <= threshold <= 1.0:
+        parser.error("--threshold must be between 0 and 1")
+    try:
+        labelled = load_eval_set(path)
+    except OSError as exc:
+        parser.error(f"cannot read eval set: {exc}")
+    except ValueError as exc:  # includes JSONDecodeError
+        parser.error(f"bad eval set: {exc}")
+    scorer = build_scorer(cfg)
+    print(f"scorer: {scorer!r}" if isinstance(scorer, LLMScorer) else f"scorer: {type(scorer).__name__}")
+    print(evaluate(scorer, labelled, threshold).format())
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="siftline")
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
@@ -157,6 +175,10 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
     sub.add_parser("once", help="run one collect/score/publish cycle and exit")
     run = sub.add_parser("run", help="poll every SIFTLINE_POLL_INTERVAL seconds until stopped")
     run.add_argument("--cycles", type=int, metavar="N", help="exit after N cycles")
+    ev = sub.add_parser("eval", help="score a labelled JSON evaluation set and print metrics")
+    ev.add_argument("file", help="JSON list of items with an 'important' label")
+    ev.add_argument("--threshold", type=float, metavar="T",
+                    help="importance cutoff (default: SIFTLINE_IMPORTANCE_THRESHOLD)")
     args = parser.parse_args(argv)
 
     try:
@@ -164,6 +186,8 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Mapping[str, str]] 
     except ValueError as exc:
         parser.error(f"bad configuration: {exc}")
     configure_logging(cfg.log_format, verbose=args.verbose)
+    if args.command == "eval":
+        return _eval(parser, cfg, args.file, args.threshold)
     if not cfg.has_sources:
         parser.error("no sources configured; set SIFTLINE_RSS_FEEDS, SIFTLINE_HN_FEED, SIFTLINE_REDDIT_SUBREDDITS, or SIFTLINE_X_BEARER_TOKEN + SIFTLINE_X_QUERIES/SIFTLINE_X_USERNAMES")
     if args.command == "run" and args.cycles is not None and args.cycles < 1:
