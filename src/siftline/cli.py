@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import logging
 import signal
+import sys
 import threading
 from typing import Mapping, Optional, Sequence
 
@@ -25,9 +26,17 @@ from .collectors.x import username_query
 from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
-from .publish import StdoutPublisher
+from .publish import Publisher, StdoutPublisher, TelegramPublisher
 from .runner import PollLoop
-from .scoring import HeuristicScorer, LLMScorer, PassThroughScorer, Scorer, evaluate, load_eval_set
+from .scoring import (
+    HeuristicScorer,
+    LLMScorer,
+    LLMScoringError,
+    PassThroughScorer,
+    Scorer,
+    evaluate,
+    load_eval_set,
+)
 from .store import open_store
 
 log = logging.getLogger("siftline")
@@ -107,13 +116,21 @@ def build_scorer(cfg: Config) -> Scorer:
     return PassThroughScorer()
 
 
+def build_publisher(cfg: Config) -> Publisher:
+    # post to the Telegram channel when configured; otherwise print, which
+    # keeps dry runs and local testing free of any Telegram setup
+    if cfg.telegram_enabled:
+        return TelegramPublisher(cfg.telegram_bot_token, cfg.telegram_channel_id)
+    log.info("Telegram not configured; printing items to stdout")
+    return StdoutPublisher()
+
+
 def build_pipeline(cfg: Config) -> Pipeline:
-    # Telegram publishing is a stand-in until Phase 4.
     return Pipeline(
         collectors=build_collectors(cfg),
         store=open_store(cfg.db_path),
         scorer=build_scorer(cfg),
-        publisher=StdoutPublisher(),
+        publisher=build_publisher(cfg),
         threshold=cfg.importance_threshold,
     )
 
@@ -163,8 +180,17 @@ def _eval(parser: argparse.ArgumentParser, cfg: Config, path: str, threshold: Op
     except ValueError as exc:  # includes JSONDecodeError
         parser.error(f"bad eval set: {exc}")
     scorer = build_scorer(cfg)
+    if isinstance(scorer, LLMScorer):
+        # a silent per-batch fallback would report heuristic metrics under the
+        # LLM's name, so evaluation fails loudly instead of mixing scorers
+        scorer.fallback = None
     print(f"scorer: {scorer!r}" if isinstance(scorer, LLMScorer) else f"scorer: {type(scorer).__name__}")
-    print(evaluate(scorer, labelled, threshold).format())
+    try:
+        report = evaluate(scorer, labelled, threshold)
+    except LLMScoringError as exc:
+        print(f"evaluation aborted: {exc}", file=sys.stderr)
+        return 1
+    print(report.format())
     return 0
 
 

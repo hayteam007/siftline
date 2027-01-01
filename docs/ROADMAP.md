@@ -30,8 +30,8 @@ Future work is done in small steps; tick items off as they land.
 - [x] Evaluation set + tests with a fake LLM
 
 ## Phase 4 – Telegram
-- [ ] Telegram publisher (Bot API `sendMessage` to channel)
-- [ ] Message formatting (title, summary, link, source)
+- [x] Telegram publisher (Bot API `sendMessage` to channel)
+- [x] Message formatting (title, summary, link, source)
 - [ ] Rate limiting / flood control handling
 - [ ] Optional bot commands (`/start`, `/topics`)
 
