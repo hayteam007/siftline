@@ -245,3 +245,18 @@ def test_eval_rejects_bad_input(tmp_path, contents, extra_args):
     with pytest.raises(SystemExit) as exc:
         cli.main(["eval", str(path), *extra_args], env={})
     assert exc.value.code == 2
+
+
+def test_eval_with_llm_fails_instead_of_silently_falling_back(monkeypatch, capsys):
+    from siftline.scoring import HeuristicScorer, LLMScorer
+    from siftline.scoring.llm import LLMError
+
+    def down(url, headers, body, timeout):
+        raise LLMError("HTTP 401", status=401, retryable=False)
+
+    scorer = LLMScorer("sk-test", "test-model", transport=down, fallback=HeuristicScorer())
+    monkeypatch.setattr(cli, "build_scorer", lambda cfg: scorer)
+    assert cli.main(["eval", EVAL_FIXTURE], env={"SIFTLINE_SCORER": "llm"}) == 1
+    captured = capsys.readouterr()
+    assert "evaluation aborted" in captured.err
+    assert "precision:" not in captured.out
