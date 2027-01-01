@@ -17,6 +17,7 @@ Only the standard library is used. The HTTP call goes through an injectable
 """
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import math
@@ -94,8 +95,13 @@ def urllib_transport(url: str, headers: Mapping[str, str], body: bytes, timeout:
             retryable=status in RETRYABLE_STATUSES,
             retry_after=_retry_after_seconds(exc.headers.get("Retry-After") if exc.headers else None),
         ) from None
-    except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as exc:
+    except (urllib.error.URLError, socket.timeout, OSError) as exc:
+        # URLError, timeouts, connection resets and TLS errors (ssl.SSLError)
+        # are all OSError subclasses; any of them may be transient
         raise LLMError(f"LLM request failed: {exc}", retryable=True) from None
+    except http.client.HTTPException as exc:
+        # e.g. IncompleteRead when the connection drops mid-body
+        raise LLMError(f"LLM response was cut short: {exc!r}", retryable=True) from None
 
 
 def extract_message_content(text: str) -> str:

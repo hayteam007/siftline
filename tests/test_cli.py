@@ -206,3 +206,42 @@ def test_build_scorer_llm_without_key_falls_back_to_heuristic():
     from siftline.scoring import HeuristicScorer
 
     assert isinstance(build_scorer(Config.from_env({"SIFTLINE_SCORER": "llm"})), HeuristicScorer)
+
+
+EVAL_FIXTURE = str(__import__("pathlib").Path(__file__).parent / "fixtures" / "eval_items.json")
+
+
+def test_eval_prints_metrics_without_sources(capsys):
+    env = {"SIFTLINE_SCORER": "heuristic", "SIFTLINE_SCORE_KEYWORDS": "vulnerability,outage,kernel"}
+    assert cli.main(["eval", EVAL_FIXTURE, "--threshold", "0.6"], env=env) == 0
+    out = capsys.readouterr().out
+    assert "scorer: HeuristicScorer" in out
+    assert "items: 16  threshold: 0.6" in out
+    assert "precision:" in out and "auc:" in out
+
+
+def test_eval_defaults_to_configured_threshold(capsys):
+    env = {"SIFTLINE_IMPORTANCE_THRESHOLD": "0.5"}
+    assert cli.main(["eval", EVAL_FIXTURE], env=env) == 0
+    out = capsys.readouterr().out
+    assert "scorer: PassThroughScorer" in out
+    assert "threshold: 0.5" in out
+    assert "recall: 1.00" in out
+
+
+@pytest.mark.parametrize(
+    "contents, extra_args",
+    [
+        (None, []),  # missing file
+        ("not json", []),
+        ('[{"title": "x"}]', []),
+        ('[{"title": "x", "important": true}]', ["--threshold", "2"]),
+    ],
+)
+def test_eval_rejects_bad_input(tmp_path, contents, extra_args):
+    path = tmp_path / "eval.json"
+    if contents is not None:
+        path.write_text(contents)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["eval", str(path), *extra_args], env={})
+    assert exc.value.code == 2

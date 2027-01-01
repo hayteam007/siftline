@@ -69,6 +69,20 @@ first, and a second signal stops immediately. A cycle that raises is logged
 and the loop keeps going. With `SIFTLINE_SEEN_TTL_DAYS` set, seen entries
 older than that are pruned after each cycle. `--cycles N` exits after N cycles.
 
+To check how well the configured scorer separates important items from noise,
+run it over a labelled evaluation set (a JSON list of items with an
+`important` flag; see `tests/fixtures/eval_items.json`):
+
+```
+SIFTLINE_SCORER=heuristic SIFTLINE_SCORE_KEYWORDS=outage,vulnerability siftline eval tests/fixtures/eval_items.json
+```
+
+`siftline eval` prints precision, recall, F1, accuracy and ROC AUC at
+`SIFTLINE_IMPORTANCE_THRESHOLD` (or `--threshold`), followed by the items it
+missed or wrongly let through. It needs no sources and publishes nothing,
+which makes it a quick way to compare prompts, models, keywords and
+thresholds. With `SIFTLINE_SCORER=llm` it calls the real LLM endpoint.
+
 Logs go to stderr as text by default; `SIFTLINE_LOG_FORMAT=json` writes one
 JSON object per line with fields such as `source`, `published` and
 `failed_sources`. `-v` enables debug logging.

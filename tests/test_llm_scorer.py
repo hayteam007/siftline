@@ -1,4 +1,8 @@
+import http.client
+import io
 import json
+import ssl
+import urllib.error
 
 import pytest
 
@@ -10,7 +14,9 @@ from siftline.scoring.llm import (
     LLMScoringError,
     extract_message_content,
     _retry_after_seconds,
+    urllib_transport,
 )
+from siftline.scoring import llm as llm_module
 from siftline.scoring.prompt import ScoringResponseError
 
 
@@ -157,3 +163,61 @@ def test_extract_message_content_rejects_bad_payloads(text):
 ])
 def test_retry_after_seconds(value, expected):
     assert _retry_after_seconds(value) == expected
+
+
+class _BrokenResponse:
+    """Context-manager response whose read() raises the given error."""
+
+    def __init__(self, error):
+        self.error = error
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        http.client.IncompleteRead(b"{\"choi", 120),
+        ssl.SSLError("decryption failed"),
+        ConnectionResetError("reset by peer"),
+        TimeoutError("read timed out"),
+    ],
+)
+def test_transport_maps_mid_body_failures_to_retryable_llm_error(monkeypatch, error):
+    monkeypatch.setattr(llm_module.urllib.request, "urlopen", lambda req, timeout: _BrokenResponse(error))
+    with pytest.raises(LLMError) as exc:
+        urllib_transport("https://llm.example/v1/chat/completions", {}, b"{}", 5)
+    assert exc.value.retryable
+    assert exc.value.status is None
+
+
+def test_transport_maps_http_errors_with_retry_after(monkeypatch):
+    def fail(req, timeout):
+        headers = http.client.HTTPMessage()
+        headers["Retry-After"] = "7"
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", headers, io.BytesIO(b""))
+
+    monkeypatch.setattr(llm_module.urllib.request, "urlopen", fail)
+    with pytest.raises(LLMError) as exc:
+        urllib_transport("https://llm.example/v1/chat/completions", {}, b"{}", 5)
+    assert exc.value.status == 429
+    assert exc.value.retryable
+    assert exc.value.retry_after == 7.0
+
+
+def test_truncated_response_falls_back_instead_of_aborting(monkeypatch):
+    monkeypatch.setattr(
+        llm_module.urllib.request, "urlopen",
+        lambda req, timeout: _BrokenResponse(http.client.IncompleteRead(b"", 10)),
+    )
+    fallback = HeuristicScorer()
+    scorer = LLMScorer("sk-test", "test-model", max_retries=1, fallback=fallback, sleep=lambda s: None)
+    items = [_item(1)]
+    assert scorer.score(items) == fallback.score(items)

@@ -27,7 +27,7 @@ Future work is done in small steps; tick items off as they land.
 - [x] `Scorer` interface + prompt design (score 0–1, reason, short summary)
 - [x] LLM-backed scorer with retries and batching
 - [x] Heuristic fallback scorer when LLM is unavailable
-- [ ] Evaluation set + tests with a fake LLM
+- [x] Evaluation set + tests with a fake LLM
 
 ## Phase 4 – Telegram
 - [ ] Telegram publisher (Bot API `sendMessage` to channel)
