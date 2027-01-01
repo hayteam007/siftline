@@ -26,7 +26,7 @@ from .collectors.x import username_query
 from .config import Config
 from .logs import configure_logging
 from .pipeline import Pipeline
-from .publish import StdoutPublisher
+from .publish import Publisher, StdoutPublisher, TelegramPublisher
 from .runner import PollLoop
 from .scoring import (
     HeuristicScorer,
@@ -116,13 +116,21 @@ def build_scorer(cfg: Config) -> Scorer:
     return PassThroughScorer()
 
 
+def build_publisher(cfg: Config) -> Publisher:
+    # post to the Telegram channel when configured; otherwise print, which
+    # keeps dry runs and local testing free of any Telegram setup
+    if cfg.telegram_enabled:
+        return TelegramPublisher(cfg.telegram_bot_token, cfg.telegram_channel_id)
+    log.info("Telegram not configured; printing items to stdout")
+    return StdoutPublisher()
+
+
 def build_pipeline(cfg: Config) -> Pipeline:
-    # Telegram publishing is a stand-in until Phase 4.
     return Pipeline(
         collectors=build_collectors(cfg),
         store=open_store(cfg.db_path),
         scorer=build_scorer(cfg),
-        publisher=StdoutPublisher(),
+        publisher=build_publisher(cfg),
         threshold=cfg.importance_threshold,
     )
 

@@ -30,8 +30,10 @@ what actually matters and a Telegram bot that publishes it to a channel.
    replies). `PassThroughScorer` (the default) lets everything through.
    `siftline.scoring.prompt` holds the LLM prompt (system rubric plus a JSON
    batch) and the parser for the model's structured JSON reply.
-4. **Telegram publisher** (`siftline.publish`) – a `Publisher` delivers items;
-   `StdoutPublisher` prints them until the Telegram bot lands.
+4. **Telegram publisher** (`siftline.publish`) – `TelegramPublisher` posts each
+   item to a channel with the Bot API `sendMessage` (HTML: bold title, summary,
+   link, source and score, all escaped and kept under Telegram's 4096-character
+   limit). Without Telegram settings, `StdoutPublisher` prints items instead.
 
 `siftline.pipeline.Pipeline` wires these together. A source that fails to
 fetch or parse is logged and skipped; items that fail to publish are not
@@ -111,8 +113,8 @@ Environment variables (see `siftline/config.py`):
 | `SIFTLINE_SOURCE_MAX_BACKOFF` | cap on failure backoff and on a `Retry-After` wait | 3600 |
 | `SIFTLINE_POLL_INTERVAL` | seconds between polls | 300 |
 | `SIFTLINE_IMPORTANCE_THRESHOLD` | 0–1 cutoff for publishing | 0.7 |
-| `SIFTLINE_TELEGRAM_BOT_TOKEN` | Telegram bot token | none |
-| `SIFTLINE_TELEGRAM_CHANNEL_ID` | target channel (e.g. `@mychannel`) | none |
+| `SIFTLINE_TELEGRAM_BOT_TOKEN` | Telegram bot token from @BotFather (set with the channel id, or items go to stdout) | none |
+| `SIFTLINE_TELEGRAM_CHANNEL_ID` | target channel: `@mychannel` or a numeric id like `-1001234567890`; the bot must be a channel admin | none |
 | `SIFTLINE_DB_PATH` | SQLite file for seen items (in-memory if unset) | none |
 | `SIFTLINE_SEEN_TTL_DAYS` | prune seen items older than this in `siftline run` | never |
 | `SIFTLINE_LOG_FORMAT` | `text` or `json` | `text` |

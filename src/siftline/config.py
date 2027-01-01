@@ -15,6 +15,7 @@ from .collectors.reddit import normalize_subreddit
 from .collectors.x import MAX_LIMIT as X_MAX_LIMIT
 from .collectors.x import MIN_LIMIT as X_MIN_LIMIT
 from .collectors.x import normalize_username
+from .publish.telegram import is_valid_chat_id
 from .scoring.llm import DEFAULT_BASE_URL as LLM_DEFAULT_BASE_URL
 from .scoring.llm import MAX_BATCH_SIZE as LLM_MAX_BATCH_SIZE
 
@@ -120,6 +121,10 @@ class Config:
             raise ValueError("llm_timeout must be positive")
         if not self.llm_base_url.startswith(("https://", "http://")):
             raise ValueError("llm_base_url must be an http(s) URL")
+        if bool(self.telegram_bot_token) != bool(self.telegram_channel_id):
+            raise ValueError("set both SIFTLINE_TELEGRAM_BOT_TOKEN and SIFTLINE_TELEGRAM_CHANNEL_ID, or neither")
+        if self.telegram_channel_id and not is_valid_chat_id(self.telegram_channel_id):
+            raise ValueError("telegram_channel_id must be @channelname or a numeric chat id")
         if self.log_format not in ("text", "json"):
             raise ValueError("log_format must be 'text' or 'json'")
         if self.hn_feed is not None and self.hn_feed not in ("top", "new", "best"):
@@ -141,6 +146,10 @@ class Config:
     @property
     def x_enabled(self) -> bool:
         return bool(self.x_bearer_token and (self.x_queries or self.x_usernames))
+
+    @property
+    def telegram_enabled(self) -> bool:
+        return bool(self.telegram_bot_token and self.telegram_channel_id)
 
     @property
     def has_sources(self) -> bool:

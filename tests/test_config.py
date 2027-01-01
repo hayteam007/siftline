@@ -167,3 +167,19 @@ def test_llm_defaults():
 def test_invalid_llm_settings_rejected(env):
     with pytest.raises(ValueError):
         Config.from_env(env)
+
+
+@pytest.mark.parametrize("env", [
+    {"SIFTLINE_TELEGRAM_BOT_TOKEN": "1:abc"},
+    {"SIFTLINE_TELEGRAM_CHANNEL_ID": "@siftline_news"},
+    {"SIFTLINE_TELEGRAM_BOT_TOKEN": "1:abc", "SIFTLINE_TELEGRAM_CHANNEL_ID": "siftline_news"},
+])
+def test_rejects_incomplete_or_bad_telegram_settings(env):
+    with pytest.raises(ValueError):
+        Config.from_env(env)
+
+
+def test_telegram_enabled_needs_token_and_channel():
+    assert not Config.from_env({}).telegram_enabled
+    cfg = Config.from_env({"SIFTLINE_TELEGRAM_BOT_TOKEN": "1:abc", "SIFTLINE_TELEGRAM_CHANNEL_ID": "-1001234567890"})
+    assert cfg.telegram_enabled

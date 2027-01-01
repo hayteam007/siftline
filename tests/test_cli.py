@@ -260,3 +260,13 @@ def test_eval_with_llm_fails_instead_of_silently_falling_back(monkeypatch, capsy
     captured = capsys.readouterr()
     assert "evaluation aborted" in captured.err
     assert "precision:" not in captured.out
+
+
+def test_build_publisher_uses_telegram_when_configured():
+    from siftline.publish import StdoutPublisher, TelegramPublisher
+
+    cfg = Config.from_env({"SIFTLINE_TELEGRAM_BOT_TOKEN": "1:abc", "SIFTLINE_TELEGRAM_CHANNEL_ID": "@siftline_news"})
+    pub = cli.build_publisher(cfg)
+    assert isinstance(pub, TelegramPublisher)
+    assert pub.chat_id == "@siftline_news"
+    assert isinstance(cli.build_publisher(Config.from_env({})), StdoutPublisher)
