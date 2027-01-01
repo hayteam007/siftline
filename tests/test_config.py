@@ -17,6 +17,7 @@ def test_from_env_parses_values():
             "SIFTLINE_RSS_FEEDS": "https://a.example/feed, https://b.example/rss",
             "SIFTLINE_POLL_INTERVAL": "60",
             "SIFTLINE_IMPORTANCE_THRESHOLD": "0.5",
+            "SIFTLINE_TELEGRAM_BOT_TOKEN": "1:abc",
             "SIFTLINE_TELEGRAM_CHANNEL_ID": "@news",
         }
     )
@@ -24,6 +25,7 @@ def test_from_env_parses_values():
     assert cfg.poll_interval_seconds == 60
     assert cfg.importance_threshold == 0.5
     assert cfg.telegram_channel_id == "@news"
+    assert cfg.telegram_enabled
 
 
 def test_invalid_threshold_rejected():
